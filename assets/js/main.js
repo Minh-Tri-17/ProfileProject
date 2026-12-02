@@ -765,6 +765,216 @@
     let bubbles = [];
     let dust = [];
     let fishes = [];
+    let turtles = [];
+    let jellies = [];
+
+    const makeTurtle = (index) => {
+      const goRight = index % 2 === 0;
+      const near = index === 0;
+      const scale = near ? 0.92 + Math.random() * 0.22 : 0.68 + Math.random() * 0.16;
+      const baseSpeed = near ? 0.3 + Math.random() * 0.1 : 0.22 + Math.random() * 0.08;
+      return {
+        x: Math.random() * (bw || innerWidth),
+        y: (0.18 + Math.random() * 0.64) * (bh || innerHeight),
+        angle: goRight ? (Math.random() - 0.5) * 0.35 : Math.PI + (Math.random() - 0.5) * 0.35,
+        targetAngle: goRight ? 0 : Math.PI,
+        baseSpeed,
+        speed: baseSpeed,
+        scale,
+        near,
+        strokePhase: Math.random() * Math.PI * 2,
+        wanderTimer: 120 + Math.random() * 180,
+        accent: index === 0,
+        alpha: near ? 0.16 + Math.random() * 0.04 : 0.1 + Math.random() * 0.04,
+        fleeCooldown: 0,
+      };
+    };
+
+    const drawTurtle = (t, isDark) => {
+      const stroke = Math.sin(t.strokePhase);
+      const rearStroke = Math.sin(t.strokePhase - 1.3);
+      const a = t.alpha * (isDark ? 1 : 1.18);
+
+      const shellRgb = t.accent
+        ? (isDark ? '255, 126, 82' : '13, 148, 136')
+        : (isDark ? '210, 206, 196' : '24, 92, 130');
+      const limbRgb = t.accent
+        ? (isDark ? '255, 168, 128' : '56, 189, 248')
+        : (isDark ? '235, 230, 220' : '56, 136, 178');
+
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.rotate(t.angle);
+      ctx.scale(t.scale, t.scale);
+
+      // Front wing-like flippers rowing synchronously
+      const flap = stroke * 0.42;
+      ctx.fillStyle = `rgba(${limbRgb}, ${(a * 0.72).toFixed(3)})`;
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(6, side * 9);
+        ctx.rotate(side * (0.35 + flap));
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(6, side * 10, -2, side * 24, -12, side * 23);
+        ctx.bezierCurveTo(-11, side * 13, -7, side * 4, -5, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Rear rudder flippers
+      const rearFlap = rearStroke * 0.25;
+      ctx.fillStyle = `rgba(${limbRgb}, ${(a * 0.58).toFixed(3)})`;
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(-14, side * 6.5);
+        ctx.rotate(side * (0.45 + rearFlap));
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(-5, side * 9, -11, side * 8.5);
+        ctx.quadraticCurveTo(-9, side * 3, -3, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Head & tiny tail
+      ctx.fillStyle = `rgba(${limbRgb}, ${(a * 0.85).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(20.5, 0, 6.2, 4.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(-17, -1.6);
+      ctx.lineTo(-22.5, 0);
+      ctx.lineTo(-17, 1.6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Teardrop carapace (shell)
+      const sg = ctx.createRadialGradient(2, -2, 2, 0, 0, 19);
+      sg.addColorStop(0, `rgba(${shellRgb}, ${(a * 1.2).toFixed(3)})`);
+      sg.addColorStop(0.75, `rgba(${shellRgb}, ${(a * 0.88).toFixed(3)})`);
+      sg.addColorStop(1, `rgba(${limbRgb}, ${(a * 0.48).toFixed(3)})`);
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.moveTo(16, 0);
+      ctx.bezierCurveTo(15, -13, -6, -15, -18, 0);
+      ctx.bezierCurveTo(-6, 15, 15, 13, 16, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Delicate geometric shell scute lines
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(a * (isDark ? 0.34 : 0.65)).toFixed(3)})`;
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(9, 0);
+      ctx.lineTo(-12, 0);
+      ctx.moveTo(4, -7);
+      ctx.lineTo(7, 0);
+      ctx.lineTo(4, 7);
+      ctx.moveTo(-5, -8.5);
+      ctx.lineTo(-1, 0);
+      ctx.lineTo(-5, 8.5);
+      ctx.stroke();
+
+      ctx.restore();
+    };
+
+    const makeJelly = (index) => {
+      const near = index % 2 === 0;
+      const scale = near ? 0.88 + Math.random() * 0.28 : 0.6 + Math.random() * 0.2;
+      return {
+        x: Math.random() * (bw || innerWidth),
+        y: Math.random() * (bh || innerHeight),
+        vx: (Math.random() - 0.5) * 0.2,
+        vy: -(0.18 + Math.random() * 0.14),
+        tilt: (Math.random() - 0.5) * 0.4,
+        targetTilt: (Math.random() - 0.5) * 0.35,
+        scale,
+        near,
+        pulsePhase: Math.random() * Math.PI * 2,
+        pulseSpeed: 0.032 + Math.random() * 0.014,
+        wanderTimer: 90 + Math.random() * 140,
+        accent: index % 2 === 0,
+        alpha: near ? 0.18 + Math.random() * 0.06 : 0.11 + Math.random() * 0.04,
+        fleeCooldown: 0,
+      };
+    };
+
+    const drawJelly = (j, isDark) => {
+      const pulse = Math.sin(j.pulsePhase);
+      const a = j.alpha * (isDark ? 1 : 1.22);
+
+      const bellRgb = j.accent
+        ? (isDark ? '255, 132, 92' : '14, 165, 233')
+        : (isDark ? '228, 224, 214' : '13, 148, 136');
+      const glowRgb = j.accent
+        ? (isDark ? '255, 186, 148' : '125, 211, 252')
+        : (isDark ? '250, 246, 240' : '94, 234, 212');
+
+      const bellW = 14 - pulse * 2.4; // narrows on contraction
+      const bellH = 12 + pulse * 1.8; // elongates on contraction
+
+      ctx.save();
+      ctx.translate(j.x, j.y);
+      ctx.rotate(j.tilt);
+      ctx.scale(j.scale, j.scale);
+
+      // 5 flowing translucent tentacles trailing below bell
+      ctx.lineCap = 'round';
+      for (let k = -2; k <= 2; k++) {
+        const tx0 = k * (bellW * 0.32);
+        const len = 24 + (2 - Math.abs(k)) * 6;
+        const w1 = Math.sin(j.pulsePhase - 0.8 + k * 0.7) * 4.5;
+        const w2 = Math.sin(j.pulsePhase - 1.9 + k * 0.7) * 7.5;
+        ctx.strokeStyle = `rgba(${glowRgb}, ${(a * (0.45 + (2 - Math.abs(k)) * 0.1)).toFixed(3)})`;
+        ctx.lineWidth = k === 0 ? 1.15 : 0.85;
+        ctx.beginPath();
+        ctx.moveTo(tx0, 1);
+        ctx.bezierCurveTo(
+          tx0 + w1, len * 0.35,
+          tx0 - w1 * 0.7, len * 0.7,
+          tx0 + w2, len
+        );
+        ctx.stroke();
+      }
+
+      // Soft bioluminescent inner glow inside the bell
+      const ig = ctx.createRadialGradient(0, -bellH * 0.35, 1, 0, -bellH * 0.25, bellW * 1.15);
+      ig.addColorStop(0, `rgba(${glowRgb}, ${(a * 0.95).toFixed(3)})`);
+      ig.addColorStop(0.55, `rgba(${bellRgb}, ${(a * 0.55).toFixed(3)})`);
+      ig.addColorStop(1, `rgba(${bellRgb}, 0)`);
+      ctx.fillStyle = ig;
+      ctx.beginPath();
+      ctx.arc(0, -bellH * 0.25, bellW * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Translucent dome bell with gently scalloped rim
+      const bg = ctx.createLinearGradient(0, -bellH, 0, 2);
+      bg.addColorStop(0, `rgba(${bellRgb}, ${(a * 1.15).toFixed(3)})`);
+      bg.addColorStop(0.75, `rgba(${bellRgb}, ${(a * 0.65).toFixed(3)})`);
+      bg.addColorStop(1, `rgba(${glowRgb}, ${(a * 0.85).toFixed(3)})`);
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.moveTo(-bellW, 1);
+      ctx.bezierCurveTo(-bellW * 1.05, -bellH * 1.15, bellW * 1.05, -bellH * 1.15, bellW, 1);
+      ctx.quadraticCurveTo(bellW * 0.5, 4 - pulse, 0, 1.5);
+      ctx.quadraticCurveTo(-bellW * 0.5, 4 - pulse, -bellW, 1);
+      ctx.closePath();
+      ctx.fill();
+
+      // Delicate dome rim highlight
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(a * (isDark ? 0.4 : 0.7)).toFixed(3)})`;
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(-bellW * 0.78, -bellH * 0.35);
+      ctx.quadraticCurveTo(0, -bellH * 0.96, bellW * 0.78, -bellH * 0.35);
+      ctx.stroke();
+
+      ctx.restore();
+    };
 
     const makeFish = (index) => {
       const near = index % 2 === 0;
@@ -925,6 +1135,14 @@
       const fishCount = bw < 640 ? 3 : 5;
       while (fishes.length < fishCount) fishes.push(makeFish(fishes.length));
       if (fishes.length > fishCount) fishes.length = fishCount;
+
+      const turtleCount = bw < 640 ? 1 : 2;
+      while (turtles.length < turtleCount) turtles.push(makeTurtle(turtles.length));
+      if (turtles.length > turtleCount) turtles.length = turtleCount;
+
+      const jellyCount = bw < 640 ? 2 : 3;
+      while (jellies.length < jellyCount) jellies.push(makeJelly(jellies.length));
+      if (jellies.length > jellyCount) jellies.length = jellyCount;
     };
     resizeBubbles();
     addEventListener('resize', resizeBubbles, { passive: true });
@@ -1098,6 +1316,99 @@
         else if (f.y > bh + pad) f.y = -pad;
 
         drawFish(f, isDark);
+      }
+
+      // 0.6 Update & render serene sea turtles
+      for (let i = 0; i < turtles.length; i++) {
+        const t = turtles[i];
+        t.wanderTimer -= 1;
+        if (t.wanderTimer <= 0) {
+          t.targetAngle = t.angle + (Math.random() - 0.5) * 0.55;
+          t.wanderTimer = 140 + Math.random() * 200;
+        }
+        if (t.y < bh * 0.1) t.targetAngle = Math.atan2(0.3, Math.cos(t.angle) || 1);
+        else if (t.y > bh * 0.9) t.targetAngle = Math.atan2(-0.3, Math.cos(t.angle) || 1);
+
+        if (t.fleeCooldown > 0) t.fleeCooldown -= 1;
+        if (ptrActive) {
+          const tx = t.x - ptrX;
+          const ty = t.y - ptrY;
+          const dist = Math.hypot(tx, ty);
+          if (dist > 1 && dist < 160) {
+            t.targetAngle = Math.atan2(ty, tx);
+            t.speed = Math.min(t.baseSpeed * 2.3, t.speed + 0.06);
+            if (t.fleeCooldown === 0) {
+              spawnWakeBubbles(t.x - Math.cos(t.angle) * 18 * t.scale, t.y - Math.sin(t.angle) * 18 * t.scale, -Math.cos(t.angle) * 5, -Math.sin(t.angle) * 5, 1);
+              t.fleeCooldown = 40;
+            }
+          }
+        }
+
+        let tDiff = t.targetAngle - t.angle;
+        while (tDiff > Math.PI) tDiff -= Math.PI * 2;
+        while (tDiff < -Math.PI) tDiff += Math.PI * 2;
+        t.angle += tDiff * 0.022;
+        t.speed += (t.baseSpeed - t.speed) * 0.025;
+
+        // Flipper rowing cycle creates gentle forward glide surge
+        t.strokePhase += 0.036 + t.speed * 0.065;
+        const glideBoost = Math.max(0, Math.cos(t.strokePhase)) * 0.14;
+        const move = t.speed + glideBoost;
+        t.x += Math.cos(t.angle) * move;
+        t.y += Math.sin(t.angle) * move - smoothScrollBoost * (t.near ? 0.38 : 0.18);
+
+        const pad = 80;
+        if (t.x < -pad) t.x = bw + pad;
+        else if (t.x > bw + pad) t.x = -pad;
+        if (t.y < -pad) t.y = bh + pad;
+        else if (t.y > bh + pad) t.y = -pad;
+
+        drawTurtle(t, isDark);
+      }
+
+      // 0.7 Update & render pulsating jellyfish
+      for (let i = 0; i < jellies.length; i++) {
+        const j = jellies[i];
+        j.pulsePhase += j.pulseSpeed;
+        j.wanderTimer -= 1;
+        if (j.wanderTimer <= 0) {
+          j.targetTilt = (Math.random() - 0.5) * 0.55;
+          j.wanderTimer = 110 + Math.random() * 170;
+        }
+
+        if (j.fleeCooldown > 0) j.fleeCooldown -= 1;
+        if (ptrActive) {
+          const jx = j.x - ptrX;
+          const jy = j.y - ptrY;
+          const dist = Math.hypot(jx, jy);
+          if (dist > 1 && dist < 140) {
+            const push = ((140 - dist) / 140) * 0.12;
+            j.vx += (jx / dist) * push;
+            j.vy += (jy / dist) * push;
+            j.targetTilt = Math.max(-0.6, Math.min(0.6, (jx / dist) * 0.55));
+            if (j.fleeCooldown === 0) {
+              spawnWakeBubbles(j.x, j.y + 12 * j.scale, 0, 2, 1);
+              j.fleeCooldown = 38;
+            }
+          }
+        }
+
+        j.tilt += (j.targetTilt - j.tilt) * 0.025;
+        // Bell contraction creates upward-tilted propulsion pulse
+        const thrust = Math.max(0, Math.sin(j.pulsePhase)) * 0.028;
+        j.vx = j.vx * 0.965 + Math.sin(j.tilt) * thrust;
+        j.vy = j.vy * 0.965 - Math.cos(j.tilt) * thrust - 0.004;
+
+        j.x += j.vx;
+        j.y += j.vy - smoothScrollBoost * (j.near ? 0.35 : 0.18);
+
+        const pad = 75;
+        if (j.x < -pad) j.x = bw + pad;
+        else if (j.x > bw + pad) j.x = -pad;
+        if (j.y < -pad) j.y = bh + pad;
+        else if (j.y > bh + pad) j.y = -pad;
+
+        drawJelly(j, isDark);
       }
 
       // 1. Update & render ambient bubbles with fluid cursor parting
