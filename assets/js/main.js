@@ -1148,6 +1148,92 @@
       };
     };
 
+    const SUNBEAMS = [
+      { angle: -0.64, topW: 16, botW: 96, phase: 0.2, speed: 0.26, alpha: 0.11 },
+      { angle: -0.44, topW: 24, botW: 132, phase: 1.1, speed: 0.22, alpha: 0.15 },
+      { angle: -0.25, topW: 18, botW: 108, phase: 2.0, speed: 0.28, alpha: 0.13 },
+      { angle: -0.07, topW: 28, botW: 150, phase: 2.9, speed: 0.2, alpha: 0.16 },
+      { angle: 0.11, topW: 20, botW: 118, phase: 3.7, speed: 0.25, alpha: 0.14 },
+      { angle: 0.29, topW: 26, botW: 142, phase: 4.5, speed: 0.21, alpha: 0.15 },
+      { angle: 0.48, topW: 18, botW: 110, phase: 5.3, speed: 0.27, alpha: 0.12 },
+      { angle: 0.66, topW: 14, botW: 88, phase: 6.0, speed: 0.23, alpha: 0.095 },
+    ];
+
+    const drawShallowSunlight = (t) => {
+      ctx.save();
+      const sunX = bw * 0.5;
+      const sunY = -48;
+
+      // 1. Top-center sunlit water-surface halo (subtle, consistent across scroll)
+      const haloR = Math.max(bw * 0.28, 200);
+      const halo = ctx.createRadialGradient(sunX, 0, 0, sunX, 0, haloR);
+      halo.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+      halo.addColorStop(0.4, 'rgba(240, 251, 255, 0.12)');
+      halo.addColorStop(1, 'rgba(240, 251, 255, 0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(0, 0, bw, haloR);
+
+      // 2. Stylized cartoon sunbeams fanning downward from top-center
+      const rayLen = bh * 0.88;
+      for (let i = 0; i < SUNBEAMS.length; i++) {
+        const ray = SUNBEAMS[i];
+        const sway = Math.sin(t * ray.speed + ray.phase) * 0.018;
+        const pulse = 0.85 + 0.15 * Math.sin(t * (ray.speed * 1.3) + ray.phase);
+        const ang = ray.angle + sway;
+        const nx = Math.cos(ang);
+        const ny = Math.sin(ang);
+
+        const ex = sunX + ny * rayLen;
+        const ey = sunY + nx * rayLen;
+
+        const grad = ctx.createLinearGradient(sunX, 0, ex, ey);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${(ray.alpha * pulse).toFixed(3)})`);
+        grad.addColorStop(0.42, `rgba(245, 252, 255, ${(ray.alpha * 0.52 * pulse).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(245, 252, 255, 0)');
+
+        ctx.beginPath();
+        ctx.moveTo(sunX - ray.topW * 0.5, sunY);
+        ctx.lineTo(sunX + ray.topW * 0.5, sunY);
+        ctx.lineTo(ex + ray.botW * 0.5, ey);
+        ctx.lineTo(ex - ray.botW * 0.5, ey);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+
+      // 3. Illustrated water-surface caustic ripples (top surface only, fading downward)
+      const step = bw < 640 ? 32 : 24;
+      const surfaceBands = [
+        { baseY: bh * 0.035, amp: 8, freq: 0.014, speed: 0.85, alpha: 0.24, width: 3.0 },
+        { baseY: bh * 0.07, amp: 11, freq: 0.011, speed: -0.65, alpha: 0.2, width: 2.6 },
+        { baseY: bh * 0.115, amp: 13, freq: 0.0095, speed: 0.55, alpha: 0.16, width: 2.2 },
+        { baseY: bh * 0.165, amp: 14, freq: 0.0085, speed: -0.5, alpha: 0.11, width: 1.8 },
+        { baseY: bh * 0.22, amp: 12, freq: 0.01, speed: 0.45, alpha: 0.065, width: 1.5 },
+      ];
+      ctx.lineCap = 'round';
+      for (let b = 0; b < surfaceBands.length; b++) {
+        const band = surfaceBands[b];
+        const bandGrad = ctx.createLinearGradient(0, 0, bw, 0);
+        bandGrad.addColorStop(0, `rgba(255, 255, 255, ${(band.alpha * 0.35).toFixed(3)})`);
+        bandGrad.addColorStop(0.5, `rgba(255, 255, 255, ${band.alpha.toFixed(3)})`);
+        bandGrad.addColorStop(1, `rgba(255, 255, 255, ${(band.alpha * 0.35).toFixed(3)})`);
+
+        ctx.beginPath();
+        for (let x = -step; x <= bw + step; x += step) {
+          const y =
+            band.baseY +
+            Math.sin(x * band.freq + t * band.speed + b * 1.4) * band.amp +
+            Math.cos(x * band.freq * 1.8 - t * band.speed * 0.75 + b) * (band.amp * 0.4);
+          if (x === -step) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = bandGrad;
+        ctx.lineWidth = band.width;
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
+
     const resizeBubbles = () => {
       dpr = Math.min(devicePixelRatio || 1, 2);
       const rect = bubbleCanvas.getBoundingClientRect();
@@ -1269,6 +1355,11 @@
       // Smooth Lerp for opposite-to-cursor deep-water parallax dust
       dustCx += (dustTx - dustCx) * 0.06;
       dustCy += (dustTy - dustCy) * 0.06;
+
+      // -1. Sunlit shallow-sea god rays & water caustics (Light mode only)
+      if (!isDark) {
+        drawShallowSunlight(performance.now() * 0.001);
+      }
 
       // 0. Render 2-layer deep-water parallax dust motes
       for (let i = 0; i < dust.length; i++) {
