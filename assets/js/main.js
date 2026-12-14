@@ -764,6 +764,7 @@
     let bw = 0, bh = 0, dpr = 1;
     let bubbles = [];
     let dust = [];
+    let plankton = [];
     let fishes = [];
     let turtles = [];
     let jellies = [];
@@ -1117,12 +1118,43 @@
       };
     };
 
+    const PLANKTON_COLORS = [
+      '76, 194, 131',   // #4cc283 bioluminescent teal-green
+      '255, 106, 61',   // #ff6a3d deep-sea coral
+      '56, 189, 248',   // #38bdf8 electric cyan
+      '255, 209, 102',  // #ffd166 warm amber
+      '167, 139, 250',  // #a78bfa bioluminescent violet
+      '244, 114, 182',  // #f472b6 jellyfish pink
+      '163, 230, 53',   // #a3e635 deep-sea lime
+    ];
+
+    const makePlankton = () => {
+      const r = 1.5 + Math.random() * 2.1;
+      return {
+        x: Math.random() * bw,
+        y: Math.random() * bh,
+        vx: (Math.random() - 0.5) * 0.22,
+        vy: -0.08 - Math.random() * 0.18,
+        dx: 0,
+        dy: 0,
+        r,
+        rgb: PLANKTON_COLORS[Math.floor(Math.random() * PLANKTON_COLORS.length)],
+        hasTail: Math.random() < 0.36,
+        wobblePhase: Math.random() * Math.PI * 2,
+        wobbleSpeed: 0.025 + Math.random() * 0.03,
+        pulsePhase: Math.random() * Math.PI * 2,
+        pulseSpeed: 0.018 + Math.random() * 0.028,
+        flare: 0,
+      };
+    };
+
     const resizeBubbles = () => {
       dpr = Math.min(devicePixelRatio || 1, 2);
-      bw = innerWidth;
-      bh = innerHeight;
-      bubbleCanvas.width = bw * dpr;
-      bubbleCanvas.height = bh * dpr;
+      const rect = bubbleCanvas.getBoundingClientRect();
+      bw = rect.width || innerWidth;
+      bh = rect.height || innerHeight;
+      bubbleCanvas.width = Math.round(bw * dpr);
+      bubbleCanvas.height = Math.round(bh * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const targetCount = Math.max(22, Math.min(48, Math.round((bw * bh) / 34000)));
       while (bubbles.length < targetCount) bubbles.push(makeBubble(true));
@@ -1131,6 +1163,10 @@
       const dustCount = Math.max(20, Math.min(30, Math.round((bw * bh) / 48000)));
       while (dust.length < dustCount) dust.push(makeDust());
       if (dust.length > dustCount) dust.length = dustCount;
+
+      const planktonCount = Math.max(14, Math.min(28, Math.round((bw * bh) / 52000)));
+      while (plankton.length < planktonCount) plankton.push(makePlankton());
+      if (plankton.length > planktonCount) plankton.length = planktonCount;
 
       const fishCount = bw < 640 ? 3 : 5;
       while (fishes.length < fishCount) fishes.push(makeFish(fishes.length));
@@ -1146,6 +1182,9 @@
     };
     resizeBubbles();
     addEventListener('resize', resizeBubbles, { passive: true });
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(resizeBubbles).observe(bubbleCanvas);
+    }
 
     // Interactive Bubble Current + Deep-Water Parallax Dust
     const wakeBubbles = [];
@@ -1209,7 +1248,15 @@
     let lastScrollForBubbles = scrollY;
     let smoothScrollBoost = 0;
     const drawBubbles = () => {
-      ctx.clearRect(0, 0, bw, bh);
+      const nextDpr = Math.min(devicePixelRatio || 1, 2);
+      const cw = bubbleCanvas.clientWidth || innerWidth;
+      const ch = bubbleCanvas.clientHeight || innerHeight;
+      if (nextDpr !== dpr || Math.abs(cw - bw) > 1 || Math.abs(ch - bh) > 1) {
+        resizeBubbles();
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, bubbleCanvas.width, bubbleCanvas.height);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const isDark = root.dataset.theme === 'dark';
       const scrollDelta = scrollY - lastScrollForBubbles;
       lastScrollForBubbles = scrollY;
@@ -1260,6 +1307,83 @@
         ctx.arc(px, py, d.r, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(${rgb}, ${a.toFixed(3)})`;
         ctx.fill();
+      }
+
+      // 0.25 Bioluminescent deep-sea plankton (Dark mode only)
+      if (isDark && plankton.length) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < plankton.length; i++) {
+          const p = plankton[i];
+          p.wobblePhase += p.wobbleSpeed;
+          p.pulsePhase += p.pulseSpeed;
+
+          const swayX = Math.cos(p.wobblePhase) * 0.16;
+          const swayY = Math.sin(p.wobblePhase * 0.7) * 0.08;
+
+          // Stirred bioluminescence when cursor moves nearby
+          if (ptrActive) {
+            const cdx = p.x - ptrX;
+            const cdy = p.y - ptrY;
+            const cdist = Math.hypot(cdx, cdy);
+            if (cdist > 1 && cdist < 135) {
+              const force = (1 - cdist / 135) * 0.26;
+              p.dx += (cdx / cdist) * force;
+              p.dy += (cdy / cdist) * force;
+              p.flare = Math.min(1, p.flare + 0.14);
+            }
+          }
+          p.dx *= 0.94;
+          p.dy *= 0.94;
+          p.flare *= 0.96;
+
+          p.x += p.vx + swayX + p.dx;
+          p.y += p.vy + swayY + p.dy - smoothScrollBoost * 0.28;
+
+          if (p.x < -25) p.x = bw + 25;
+          else if (p.x > bw + 25) p.x = -25;
+          if (p.y < -25) p.y = bh + 25;
+          else if (p.y > bh + 25) p.y = -25;
+
+          const pulse = 0.28 + 0.52 * (0.5 + 0.5 * Math.sin(p.pulsePhase));
+          const intensity = Math.min(1, pulse + p.flare * 0.55);
+          const haloR = p.r * (4.2 + p.flare * 2.2);
+
+          const halo = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, haloR);
+          halo.addColorStop(0, `rgba(${p.rgb}, ${(intensity * 0.72).toFixed(3)})`);
+          halo.addColorStop(0.35, `rgba(${p.rgb}, ${(intensity * 0.24).toFixed(3)})`);
+          halo.addColorStop(1, `rgba(${p.rgb}, 0)`);
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, haloR, 0, Math.PI * 2);
+          ctx.fillStyle = halo;
+          ctx.fill();
+
+          // Tiny bright bioluminescent nucleus
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * 0.55, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${(intensity * 0.85).toFixed(3)})`;
+          ctx.fill();
+
+          // Delicate trailing cilia wisp on select plankton
+          if (p.hasTail) {
+            const tailLen = p.r * 4.5;
+            const wag = Math.sin(p.wobblePhase * 1.8) * (p.r * 1.4);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.quadraticCurveTo(
+              p.x - swayX * 14 + wag * 0.6,
+              p.y + tailLen * 0.5,
+              p.x - swayX * 22 - wag,
+              p.y + tailLen
+            );
+            ctx.strokeStyle = `rgba(${p.rgb}, ${(intensity * 0.45).toFixed(3)})`;
+            ctx.lineWidth = 0.9;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
       }
 
       // 0.5 Update & render graceful swimming fish silhouettes
@@ -1530,7 +1654,7 @@
   }
 
   /* -------------------------------------------------------
-     Interactive 2.5D Robot Companion (Isolated IIFE Module)
+     Interactive 2.5D Robot Companion (Preset Q&A Chat Module)
      ------------------------------------------------------- */
   (() => {
     const widget = document.getElementById('roboWidget');
@@ -1538,108 +1662,388 @@
     const headTilt = document.getElementById('roboHeadTilt');
     const eyes = document.getElementById('roboEyes');
     const speech = document.getElementById('roboSpeech');
-    if (!widget || !btn || !headTilt || !eyes || !speech) return;
+    const chat = document.getElementById('roboChat');
+    const chatTitle = document.getElementById('roboChatTitle');
+    const chatSub = document.getElementById('roboChatSub');
+    const chatLog = document.getElementById('roboChatLog');
+    const chatQLabel = document.getElementById('roboChatQLabel');
+    const chatQuestions = document.getElementById('roboChatQuestions');
+    const resetBtn = document.getElementById('roboChatReset');
+    const closeBtn = document.getElementById('roboChatClose');
+    if (
+      !widget || !btn || !headTilt || !eyes || !speech ||
+      !chat || !chatLog || !chatQuestions
+    ) return;
 
-    const MESSAGES = {
-      en: [
-        'Hi there! Welcome 👋',
-        "I'm Tri's AI assistant 🤖",
-        'Tri builds .NET & Angular apps',
-        '3+ years in ERP & HRIS systems',
-        'Clean Architecture & fast SQL ⚡',
-        'Feel free to download his CV!',
-        "Let's build something great ✨",
-      ],
-      vi: [
-        'Xin chào! Chào mừng bạn 👋',
-        'Mình là trợ lý của Trí 🤖',
-        'Trí chuyên .NET & Angular',
-        '3+ năm làm hệ thống ERP/HRIS',
-        'Clean Architecture & tối ưu SQL ⚡',
-        'Mời bạn xem dự án & tải CV nhé!',
-        'Rất vui được kết nối cùng bạn ✨',
-      ],
+    const BOT_DATA = {
+      vi: {
+        speech: 'Nhấn để hỏi mình về Trí nhé! 💬',
+        title: 'Trợ lý của Trí',
+        sub: 'Chọn câu hỏi có sẵn bên dưới',
+        qLabel: '5 câu hỏi gợi ý',
+        welcome: 'Chào bạn! Mình là trợ lý của Trí 🤖 Bạn hãy chọn một trong 5 câu hỏi bên dưới, mình sẽ tổng hợp bảng tóm tắt ngắn gọn từ hồ sơ của Trí cho bạn nhé.',
+        colItem: 'Hạng mục',
+        colDetail: 'Tóm tắt',
+        items: [
+          {
+            id: 'overview',
+            chip: 'Giới thiệu chung',
+            question: 'Trí là ai và định hướng chuyên môn thế nào?',
+            intro: 'Mình giới thiệu nhanh nhé: Trí là kỹ sư phần mềm thiên về Backend trên hệ sinh thái .NET, đồng thời làm được cả Frontend với Angular nên phối hợp API rất mượt.',
+            rows: [
+              ['Họ tên & năm sinh', 'Nguyễn Minh Trí (17/08/2001)'],
+              ['Vị trí', 'Backend / Full-stack Developer (.NET & Angular)'],
+              ['Khu vực', 'TP. Hồ Chí Minh (GMT+7)'],
+              ['Trạng thái', 'Đang sẵn sàng cho cơ hội công việc mới'],
+              ['Học vấn', 'Kỹ sư CNTT — ĐH Nam Cần Thơ (2019–2023), GPA 8.0/10'],
+              ['Điểm mạnh cốt lõi', 'Thiết kế RESTful API rõ ràng, tối ưu truy vấn SQL Server và kiến trúc Clean Architecture'],
+            ],
+            note: 'Trí ưu tiên sự ổn định và tốc độ xử lý của hệ thống khi dữ liệu tăng dần.',
+          },
+          {
+            id: 'experience',
+            chip: 'Kinh nghiệm làm việc',
+            question: 'Kinh nghiệm làm việc thực tế của Trí ra sao?',
+            intro: 'Từ năm 2023 đến nay, Trí đang làm Software Engineer tại EMSC, trực tiếp phát triển các phân hệ nhân sự (HRIS) cho doanh nghiệp lớn.',
+            rows: [
+              ['Thời gian & Công ty', '2023 — Hiện tại · EMSC (Enterprise Management Software Corp.)'],
+              ['Thâm niên', 'Hơn 3 năm kinh nghiệm'],
+              ['Quy mô phục vụ', 'Hơn 10.000 người dùng hoạt động ổn định'],
+              ['Hiệu năng đạt được', 'Giảm ~20% thời gian phản hồi API nhờ tối ưu EF Core/LINQ & index SQL Server'],
+              ['Quy trình làm việc', 'Phối hợp Frontend chốt API contract, refactor code cũ, quản lý source trên Azure DevOps Server'],
+              ['Khách hàng tiêu biểu', '6+ doanh nghiệp: Aeon Delight, Transimex, Coteccons, BM Windows, TMI Vietnam, SaSin'],
+            ],
+            note: 'Phần lớn bài toán Trí xử lý xoay quanh hệ thống HRIS/ERP vận hành thực tế.',
+          },
+          {
+            id: 'skills',
+            chip: 'Công nghệ & kỹ năng',
+            question: 'Trí sử dụng những công nghệ và kỹ năng nào?',
+            intro: 'Bộ công cụ của Trí tập trung vào .NET ở phía máy chủ, SQL Server/Redis cho dữ liệu và Angular cho giao diện quản trị.',
+            rows: [
+              ['Backend & Kiến trúc', 'C# / .NET Core (.NET 8/9/10 & Framework), ASP.NET Core (Web API, MVC), Clean Architecture, Repository & DI, JWT & RBAC'],
+              ['CSDL & Caching', 'SQL Server (thiết kế schema, indexing, tối ưu truy vấn), EF Core & LINQ, Redis (caching & session)'],
+              ['Frontend', 'Angular (SPA/Portal), TypeScript, JavaScript (ES6+), HTML5 / CSS3 / SCSS, Bootstrap'],
+              ['Công cụ & Triển khai', 'Azure DevOps, Docker, Git, IIS (Windows Web Server)'],
+            ],
+            note: 'Nhờ nắm cả Angular lẫn .NET, Trí thiết kế API sát với nhu cầu hiển thị thực tế.',
+          },
+          {
+            id: 'projects',
+            chip: 'Dự án nổi bật',
+            question: 'Trí đã xây dựng những dự án nổi bật nào?',
+            intro: 'Trong hồ sơ hiện có 5 dự án cá nhân tiêu biểu — đa số mô phỏng hệ thống doanh nghiệp từ database, API đến giao diện.',
+            rows: [
+              ['NexusOS Backend', 'REST API ERP & HRM dạng module bằng ASP.NET Core, EF Core, SQL Server, Clean Architecture, JWT/RBAC'],
+              ['NexusOS Frontend', 'Cổng thông tin doanh nghiệp bằng Angular & TypeScript kết nối trực tiếp với NexusOS API'],
+              ['NextERP', 'Hệ thống ERP trên .NET 10 theo Clean Architecture, dùng EF Core, SQL Server, JWT và gửi mail SMTP'],
+              ['ZenOSBE', 'Backend API phân lớp (API · BLL · DAL · Util) dùng ASP.NET Core Web API, EF Core, SQL Server, JWT'],
+              ['English Dictionary', 'Web tra từ điển & lưu flashcard ôn tập bằng JS/HTML5/CSS3, đã deploy live trên GitHub Pages'],
+            ],
+            note: 'Bạn có thể bấm vào từng thẻ dự án ở mục 03 để xem mã nguồn GitHub hoặc bản demo.',
+          },
+          {
+            id: 'contact',
+            chip: 'Liên hệ & tải CV',
+            question: 'Làm sao để liên hệ hoặc tải CV của Trí?',
+            intro: 'Nếu bạn muốn trao đổi về cơ hội hợp tác hoặc vị trí Backend/Full-stack, mình đã gom sẵn các kênh liên hệ chính thức của Trí bên dưới.',
+            rows: [
+              ['Email (nhanh nhất)', '<a href="mailto:tri.nguyen.sft@gmail.com">tri.nguyen.sft@gmail.com</a> (thường phản hồi trong 1 ngày)'],
+              ['Điện thoại', '<a href="tel:+84962643027">0962 643 027</a>'],
+              ['CV (PDF)', '<a href="assets/Nguyen-Minh-Tri_Backend-Developer.pdf" download="Nguyen-Minh-Tri_Backend-Developer.pdf">Tải CV Nguyễn Minh Trí</a>'],
+              ['GitHub', '<a href="https://github.com/Minh-Tri-17" target="_blank" rel="noopener">github.com/Minh-Tri-17</a>'],
+              ['LinkedIn / Facebook', '<a href="https://www.linkedin.com/in/tr%C3%AD-nguy%E1%BB%85n-2b11b33b1/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://www.facebook.com/minhtri8552" target="_blank" rel="noopener">Facebook</a>'],
+            ],
+            note: 'Rất vui nếu bạn kết nối với Trí qua email hoặc LinkedIn!',
+          },
+        ],
+      },
+      en: {
+        speech: 'Click to ask me about Trí! 💬',
+        title: "Trí's Assistant",
+        sub: 'Choose a preset question below',
+        qLabel: '5 suggested questions',
+        welcome: "Hi there! I'm Trí's assistant 🤖 Pick one of the 5 questions below and I'll put together a clear summary table based strictly on his profile.",
+        colItem: 'Topic',
+        colDetail: 'Summary',
+        items: [
+          {
+            id: 'overview',
+            chip: 'About Trí',
+            question: 'Who is Trí & what is his main focus?',
+            intro: 'Here is a quick overview: Trí is a Backend-focused Software Engineer working primarily in the .NET ecosystem, with Angular frontend experience that helps him design practical APIs.',
+            rows: [
+              ['Name & DOB', 'Nguyễn Minh Trí (17 Aug 2001)'],
+              ['Role', 'Backend / Full-stack Developer (.NET & Angular)'],
+              ['Location', 'Ho Chi Minh City (GMT+7)'],
+              ['Availability', 'Available for new opportunities'],
+              ['Education', "Engineer's Degree in IT — Nam Can Tho University (2019–2023), GPA 8.0/10"],
+              ['Core Focus', 'Clean RESTful APIs, SQL Server query tuning, and Clean Architecture'],
+            ],
+            note: 'He focuses on keeping backend systems predictable and fast as data scales.',
+          },
+          {
+            id: 'experience',
+            chip: 'Experience',
+            question: "What is Trí's real-world work experience?",
+            intro: 'Since 2023, Trí has been working as a Software Engineer at EMSC, building and maintaining enterprise HRIS modules.',
+            rows: [
+              ['Period & Company', '2023 — Present · EMSC (Enterprise Management Software Corp.)'],
+              ['Experience', '3+ years'],
+              ['Scale', '10,000+ active users served reliably'],
+              ['Performance Impact', '~20% faster API response via EF Core/LINQ tuning & SQL Server index restructuring'],
+              ['Daily Workflow', 'Align API contracts with frontend, refactor legacy code, manage source on Azure DevOps Server'],
+              ['Enterprise Clients', '6+ clients: Aeon Delight, Transimex, Coteccons, BM Windows, TMI Vietnam, SaSin'],
+            ],
+            note: 'His day-to-day work centers on production HRIS and ERP systems.',
+          },
+          {
+            id: 'skills',
+            chip: 'Tech Stack',
+            question: 'What technologies & skills does Trí use?',
+            intro: "Trí's toolkit spans .NET on the server, SQL Server and Redis for data, Angular on the frontend, plus Windows/container tooling.",
+            rows: [
+              ['Backend & Architecture', 'C# / .NET Core (.NET 8/9/10 & Framework), ASP.NET Core (Web API, MVC), Clean Architecture, Repository & DI, JWT & RBAC'],
+              ['Database & Caching', 'SQL Server (schema, indexing, query tuning), EF Core & LINQ, Redis (caching & session store)'],
+              ['Frontend', 'Angular (enterprise SPA/portal), TypeScript, JavaScript (ES6+), HTML5 / CSS3 / SCSS, Bootstrap'],
+              ['Tools & DevOps', 'Azure DevOps, Docker, Git, IIS (Windows Web Server)'],
+            ],
+            note: 'Understanding both backend and Angular keeps API integration concise.',
+          },
+          {
+            id: 'projects',
+            chip: 'Projects',
+            question: 'What notable projects has Trí built?',
+            intro: 'His portfolio highlights 5 personal projects — mostly end-to-end enterprise architectures covering database, API, and UI.',
+            rows: [
+              ['NexusOS Backend', 'Modular ERP & HRM REST API using ASP.NET Core, EF Core, SQL Server, Clean Architecture & JWT/RBAC'],
+              ['NexusOS Frontend', 'Enterprise HR portal built with Angular & TypeScript on top of the NexusOS API'],
+              ['NextERP', '.NET 10 ERP system following Clean Architecture with EF Core, SQL Server, JWT, and SMTP email'],
+              ['ZenOSBE', 'Layered backend API (API · BLL · DAL · Util) built with ASP.NET Core Web API, EF Core, SQL Server & JWT'],
+              ['English Dictionary', 'Browser-based dictionary & flashcard vault built with JS/HTML5/CSS3, live on GitHub Pages'],
+            ],
+            note: 'You can open any project card in Section 03 for its GitHub repo or live demo.',
+          },
+          {
+            id: 'contact',
+            chip: 'Contact & CV',
+            question: 'How can I contact Trí or download his CV?',
+            intro: 'Trí is open to Backend and Full-stack roles. Here are all the direct ways to reach him or grab his CV:',
+            rows: [
+              ['Email (fastest)', '<a href="mailto:tri.nguyen.sft@gmail.com">tri.nguyen.sft@gmail.com</a> (usually replies within a day)'],
+              ['Phone', '<a href="tel:+84962643027">0962 643 027</a>'],
+              ['CV (PDF)', '<a href="assets/Nguyen-Minh-Tri_Backend-Developer.pdf" download="Nguyen-Minh-Tri_Backend-Developer.pdf">Download CV (PDF)</a>'],
+              ['GitHub', '<a href="https://github.com/Minh-Tri-17" target="_blank" rel="noopener">github.com/Minh-Tri-17</a>'],
+              ['LinkedIn / Facebook', '<a href="https://www.linkedin.com/in/tr%C3%AD-nguy%E1%BB%85n-2b11b33b1/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://www.facebook.com/minhtri8552" target="_blank" rel="noopener">Facebook</a>'],
+            ],
+            note: 'Feel free to reach out via email or LinkedIn anytime!',
+          },
+        ],
+      },
     };
 
-    let msgIndex = 0;
-    let cycleTimer = 0;
-    let fadeTimer = 0;
+    let isOpen = false;
+    let isTyping = false;
+    let typingTimer = 0;
     let happyTimer = 0;
-    let cycleFinished = false;
+    let activeId = null;
+    const askedIds = new Set();
 
-    const showMessage = (index, animate = true) => {
-      const currentLang = root.lang === 'vi' ? 'vi' : 'en';
-      const list = MESSAGES[currentLang];
-      msgIndex = Math.max(0, Math.min(index, list.length - 1));
-      cycleFinished = false;
+    const getLang = () => (root.lang === 'vi' ? 'vi' : 'en');
 
-      if (!animate) {
-        speech.textContent = list[msgIndex];
-        speech.classList.add('is-visible');
+    const scrollLogToBottom = () => {
+      chatLog.scrollTop = chatLog.scrollHeight;
+    };
+
+    const appendBotWelcome = () => {
+      const t = BOT_DATA[getLang()];
+      const msg = document.createElement('div');
+      msg.className = 'robo-msg robo-msg--bot';
+      msg.innerHTML = `<p class="robo-msg__intro">${t.welcome}</p>`;
+      chatLog.appendChild(msg);
+    };
+
+    const updateQuestionStates = () => {
+      chatQuestions.querySelectorAll('.robo-q-btn').forEach((el) => {
+        const id = el.dataset.qid;
+        el.classList.toggle('is-asked', askedIds.has(id));
+        el.classList.toggle('is-active', id === activeId);
+      });
+    };
+
+    const renderQuestions = () => {
+      const t = BOT_DATA[getLang()];
+      chatQuestions.innerHTML = '';
+      t.items.forEach((item, idx) => {
+        const qBtn = document.createElement('button');
+        qBtn.type = 'button';
+        qBtn.className = 'robo-q-btn';
+        qBtn.dataset.qid = item.id;
+        qBtn.title = item.question;
+        qBtn.innerHTML = `<span class="robo-q-btn__num">0${idx + 1}</span><span>${item.chip}</span>`;
+        qBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          handleQuestionClick(item.id);
+        });
+        chatQuestions.appendChild(qBtn);
+      });
+      updateQuestionStates();
+    };
+
+    const syncLocale = () => {
+      const t = BOT_DATA[getLang()];
+      speech.textContent = t.speech;
+      if (chatTitle) chatTitle.textContent = t.title;
+      if (chatSub) chatSub.textContent = t.sub;
+      if (chatQLabel) chatQLabel.textContent = t.qLabel;
+      renderQuestions();
+    };
+
+    const appendSummaryReply = (item, t) => {
+      const msg = document.createElement('div');
+      msg.className = 'robo-msg robo-msg--bot';
+
+      const rowsHtml = item.rows
+        .map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`)
+        .join('');
+
+      msg.innerHTML = `
+        <p class="robo-msg__intro">${item.intro}</p>
+        <div class="robo-table-wrap">
+          <table class="robo-table">
+            <thead>
+              <tr><th>${t.colItem}</th><th>${t.colDetail}</th></tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+        ${item.note ? `<p class="robo-msg__note">${item.note}</p>` : ''}
+      `;
+      chatLog.appendChild(msg);
+      scrollLogToBottom();
+    };
+
+    const handleQuestionClick = (qid) => {
+      if (isTyping) return;
+      const t = BOT_DATA[getLang()];
+      const item = t.items.find((x) => x.id === qid);
+      if (!item) return;
+
+      activeId = qid;
+      askedIds.add(qid);
+      updateQuestionStates();
+
+      const userMsg = document.createElement('div');
+      userMsg.className = 'robo-msg robo-msg--user';
+      userMsg.textContent = item.question;
+      chatLog.appendChild(userMsg);
+      scrollLogToBottom();
+
+      btn.classList.add('is-happy');
+      clearTimeout(happyTimer);
+      happyTimer = setTimeout(() => btn.classList.remove('is-happy'), 1000);
+
+      if (reduceMotion) {
+        appendSummaryReply(item, t);
         return;
       }
 
-      speech.classList.remove('is-visible');
-      clearTimeout(fadeTimer);
-      fadeTimer = setTimeout(() => {
-        const langNow = root.lang === 'vi' ? 'vi' : 'en';
-        speech.textContent = MESSAGES[langNow][msgIndex];
-        speech.classList.add('is-visible');
-      }, 220);
+      isTyping = true;
+      const typing = document.createElement('div');
+      typing.className = 'robo-typing';
+      typing.setAttribute('aria-hidden', 'true');
+      typing.innerHTML = '<i></i><i></i><i></i>';
+      chatLog.appendChild(typing);
+      scrollLogToBottom();
+
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(() => {
+        typing.remove();
+        appendSummaryReply(item, t);
+        isTyping = false;
+      }, 320);
     };
 
-    const startCycle = () => {
-      clearInterval(cycleTimer);
-      cycleTimer = setInterval(() => {
-        const currentLang = root.lang === 'vi' ? 'vi' : 'en';
-        const list = MESSAGES[currentLang];
-        if (msgIndex >= list.length - 1) {
-          clearInterval(cycleTimer);
-          cycleFinished = true;
-          speech.classList.remove('is-visible');
-          return;
-        }
-        showMessage(msgIndex + 1, true);
-      }, 3500);
-    };
-
-    // Show first message immediately and run through the sequence once (3.5s each)
-    showMessage(0, false);
-    startCycle();
-
-    // Sync immediately when language changes (only if bubble is still active)
-    const langBtn = document.getElementById('langToggle');
-    if (langBtn) {
-      langBtn.addEventListener('click', () => {
-        if (cycleFinished) return;
-        setTimeout(() => showMessage(msgIndex, false), 200);
-      });
-    }
-
-    // Click / Tap Interaction: Bounce + advance (or replay once if finished)
-    btn.addEventListener('click', () => {
-      if (cycleFinished) {
-        showMessage(0, true);
-      } else {
-        const currentLang = root.lang === 'vi' ? 'vi' : 'en';
-        if (msgIndex >= MESSAGES[currentLang].length - 1) {
-          clearInterval(cycleTimer);
-          cycleFinished = true;
-          speech.classList.remove('is-visible');
-        } else {
-          showMessage(msgIndex + 1, true);
-        }
-      }
-      if (!cycleFinished) startCycle();
+    const setOpen = (next) => {
+      isOpen = Boolean(next);
+      widget.classList.toggle('is-open', isOpen);
+      btn.setAttribute('aria-expanded', String(isOpen));
+      chat.setAttribute('aria-hidden', String(!isOpen));
 
       btn.classList.remove('is-bouncing');
-      void btn.offsetWidth; // restart CSS keyframe
+      void btn.offsetWidth;
       btn.classList.add('is-bouncing');
 
       btn.classList.add('is-happy');
       clearTimeout(happyTimer);
-      happyTimer = setTimeout(() => btn.classList.remove('is-happy'), 1200);
+      happyTimer = setTimeout(() => btn.classList.remove('is-happy'), 1000);
+    };
+
+    const resetChat = () => {
+      clearTimeout(typingTimer);
+      isTyping = false;
+      activeId = null;
+      askedIds.clear();
+      chatLog.innerHTML = '';
+      appendBotWelcome();
+      updateQuestionStates();
+    };
+
+    // Initialize UI
+    syncLocale();
+    appendBotWelcome();
+
+    // Prevent clicks inside chat panel from triggering outside-click close
+    chat.addEventListener('click', (e) => {
+      e.stopPropagation();
     });
+
+    // Toggle chat on robot click
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setOpen(!isOpen);
+    });
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setOpen(false);
+      });
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        resetChat();
+      });
+    }
+
+    // Close on Escape or outside click
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isOpen) setOpen(false);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!isOpen) return;
+      const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+      if (!path.includes(widget) && !widget.contains(e.target)) {
+        setOpen(false);
+      }
+    });
+
+    // Sync immediately when language changes
+    const langBtn = document.getElementById('langToggle');
+    if (langBtn) {
+      langBtn.addEventListener('click', () => {
+        setTimeout(() => {
+          syncLocale();
+          if (askedIds.size === 0) {
+            chatLog.innerHTML = '';
+            appendBotWelcome();
+          }
+        }, 200);
+      });
+    }
 
     // Disable continuous mouse tracking on touch devices or reduced-motion
     if (!finePointer || reduceMotion) return;
@@ -1698,5 +2102,328 @@
       requestAnimationFrame(tickRobo);
     };
     requestAnimationFrame(tickRobo);
+  })();
+
+  /* -------------------------------------------------------
+     Ocean Data Currents (SVG overlay for #skills)
+     ------------------------------------------------------- */
+  (() => {
+    const toolkit = $('#toolkit');
+    const svg = $('#toolkitWires');
+    if (!toolkit || !svg) return;
+
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const cards = $$('.tk-card[data-node]', toolkit);
+    if (!cards.length) return;
+
+    const cardMap = new Map();
+    const adj = new Map();
+    cards.forEach((card) => {
+      const id = card.dataset.node;
+      cardMap.set(id, card);
+      adj.set(id, new Set());
+    });
+
+    // Build unique undirected edges from data-links
+    const edgeKeys = new Set();
+    const edges = [];
+    cards.forEach((card) => {
+      const from = card.dataset.node;
+      const links = (card.dataset.links || '').split(',').map((s) => s.trim()).filter(Boolean);
+      links.forEach((to) => {
+        if (!cardMap.has(to) || from === to) return;
+        adj.get(from).add(to);
+        adj.get(to).add(from);
+        const key = from < to ? `${from}__${to}` : `${to}__${from}`;
+        if (edgeKeys.has(key)) return;
+        edgeKeys.add(key);
+        edges.push({ a: from, b: to, idx: edges.length });
+      });
+    });
+
+    const wiresLayer = document.createElementNS(SVG_NS, 'g');
+    const particlesLayer = document.createElementNS(SVG_NS, 'g');
+    const sonarLayer = document.createElementNS(SVG_NS, 'g');
+    svg.append(wiresLayer, particlesLayer, sonarLayer);
+
+    // Create SVG elements per edge (soft aura + 2 undulating water filaments + drifting bubbles)
+    edges.forEach((edge) => {
+      const aura = document.createElementNS(SVG_NS, 'path');
+      aura.setAttribute('class', 'tk-stream-aura');
+
+      const main = document.createElementNS(SVG_NS, 'path');
+      main.setAttribute('class', 'tk-stream-ribbon tk-stream-ribbon--main');
+
+      const sub = document.createElementNS(SVG_NS, 'path');
+      sub.setAttribute('class', 'tk-stream-ribbon tk-stream-ribbon--sub');
+
+      const particles = [];
+      if (!reduceMotion) {
+        [
+          { r: 3.8, dur: '3.1s', begin: '0s', track: 'main' },
+          { r: 2.2, dur: '3.9s', begin: '-1.6s', track: 'sub' },
+          { r: 2.9, dur: '4.4s', begin: '-2.7s', track: 'main' },
+        ].forEach((cfg) => {
+          const p = document.createElementNS(SVG_NS, 'circle');
+          p.setAttribute('class', 'tk-particle');
+          p.setAttribute('r', String(cfg.r));
+
+          const anim = document.createElementNS(SVG_NS, 'animateMotion');
+          anim.setAttribute('dur', cfg.dur);
+          anim.setAttribute('repeatCount', 'indefinite');
+          anim.setAttribute('begin', cfg.begin);
+          p.appendChild(anim);
+
+          particlesLayer.appendChild(p);
+          particles.push({ el: p, anim, track: cfg.track });
+        });
+      }
+
+      wiresLayer.append(aura, main, sub);
+      edge.aura = aura;
+      edge.main = main;
+      edge.sub = sub;
+      edge.particles = particles;
+      edge.paths = { mainF: '', mainR: '', subF: '', subR: '' };
+    });
+
+    const getCenter = (card, rootRect) => {
+      const r = card.getBoundingClientRect();
+      return {
+        x: r.left - rootRect.left + r.width * 0.5,
+        y: r.top - rootRect.top + r.height * 0.5,
+        w: r.width,
+        h: r.height,
+      };
+    };
+
+    // Smooth multi-crest sinusoidal ocean ribbon between two points
+    const buildSinuousPath = (p1, p2, amplitude, waves, phase, envPower = 1) => {
+      const steps = 20;
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const nx = -dy / dist;
+      const ny = dx / dist;
+
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        // Bell envelope so wave tapers smoothly into both cards
+        const env = Math.pow(Math.sin(t * Math.PI), envPower);
+        const offset = Math.sin(t * Math.PI * waves + phase) * amplitude * env;
+        pts.push({
+          x: p1.x + dx * t + nx * offset,
+          y: p1.y + dy * t + ny * offset,
+        });
+      }
+
+      const toSmoothSvg = (arr) => {
+        let d = `M ${arr[0].x.toFixed(1)} ${arr[0].y.toFixed(1)}`;
+        for (let i = 1; i < arr.length - 1; i++) {
+          const mx = (arr[i].x + arr[i + 1].x) * 0.5;
+          const my = (arr[i].y + arr[i + 1].y) * 0.5;
+          d += ` Q ${arr[i].x.toFixed(1)} ${arr[i].y.toFixed(1)}, ${mx.toFixed(1)} ${my.toFixed(1)}`;
+        }
+        const last = arr[arr.length - 1];
+        d += ` L ${last.x.toFixed(1)} ${last.y.toFixed(1)}`;
+        return d;
+      };
+
+      return {
+        forward: toSmoothSvg(pts),
+        reverse: toSmoothSvg([...pts].reverse()),
+      };
+    };
+
+    const buildWavePaths = (p1, p2, idx) => {
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const sameRow = Math.abs(dy) < 35;
+
+      if (sameRow) {
+        // Sweep ocean currents clearly above or below the row so cards don't hide them
+        const goRight = dx >= 0;
+        const dir = (idx % 2 === 0 ? 1 : -1) * (goRight ? 1 : -1);
+        const hops = Math.max(1, Math.round(Math.abs(dx) / (p1.w + 14)));
+        const clearance = p1.h * 0.62 + (hops - 1) * 20;
+
+        // Start/end near top or bottom edge of the cards on the same row
+        const edgeShiftY = (idx % 2 === 0 ? 1 : -1) * p1.h * 0.34;
+        const a1 = { x: p1.x, y: p1.y + edgeShiftY };
+        const a2 = { x: p2.x, y: p2.y + edgeShiftY };
+
+        const main = buildSinuousPath(a1, a2, clearance * dir, 1, 0, 0.85);
+        const sub = buildSinuousPath(a1, a2, (clearance + 14) * dir, 1.35, 0.35, 0.85);
+        return {
+          mainF: main.forward,
+          mainR: main.reverse,
+          subF: sub.forward,
+          subR: sub.reverse,
+        };
+      }
+
+      const sign = idx % 2 === 0 ? 1 : -1;
+      const ampMain = Math.min(36, dist * 0.12) * sign;
+      const ampSub = Math.min(28, dist * 0.09) * -sign;
+      const waves = dist > 420 ? 2.4 : 1.7;
+
+      const main = buildSinuousPath(p1, p2, ampMain, waves, 0);
+      const sub = buildSinuousPath(p1, p2, ampSub, waves + 0.4, 0.7);
+      return {
+        mainF: main.forward,
+        mainR: main.reverse,
+        subF: sub.forward,
+        subR: sub.reverse,
+      };
+    };
+
+    let layoutRaf = 0;
+    const layoutWires = () => {
+      layoutRaf = 0;
+      const rootRect = toolkit.getBoundingClientRect();
+      if (!rootRect.width || !rootRect.height) return;
+
+      svg.setAttribute('viewBox', `0 0 ${rootRect.width.toFixed(1)} ${rootRect.height.toFixed(1)}`);
+
+      const centers = new Map();
+      cards.forEach((card) => {
+        centers.set(card.dataset.node, getCenter(card, rootRect));
+      });
+
+      edges.forEach((edge) => {
+        const p1 = centers.get(edge.a);
+        const p2 = centers.get(edge.b);
+        if (!p1 || !p2) return;
+        const paths = buildWavePaths(p1, p2, edge.idx);
+        edge.paths = paths;
+        edge.aura.setAttribute('d', paths.mainF);
+        edge.main.setAttribute('d', paths.mainF);
+        edge.sub.setAttribute('d', paths.subF);
+        edge.particles.forEach((p) => {
+          p.anim.setAttribute('path', p.track === 'sub' ? paths.subF : paths.mainF);
+        });
+      });
+    };
+
+    const scheduleLayout = () => {
+      if (!layoutRaf) layoutRaf = requestAnimationFrame(layoutWires);
+    };
+
+    if ('ResizeObserver' in window) {
+      const ro = new ResizeObserver(scheduleLayout);
+      ro.observe(toolkit);
+    }
+    addEventListener('resize', scheduleLayout, { passive: true });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(scheduleLayout);
+    }
+    scheduleLayout();
+
+    const spawnSonar = (cx, cy, radius, color, isEcho = false, delayMs = 0) => {
+      if (reduceMotion) return null;
+      const spawn = () => {
+        const c = document.createElementNS(SVG_NS, 'circle');
+        c.setAttribute('cx', cx.toFixed(1));
+        c.setAttribute('cy', cy.toFixed(1));
+        c.setAttribute('r', radius.toFixed(1));
+        c.setAttribute('class', isEcho ? 'tk-sonar tk-sonar--echo' : 'tk-sonar');
+        if (color) c.style.setProperty('--sonar-color', color);
+        sonarLayer.appendChild(c);
+
+        const cleanup = () => c.remove();
+        c.addEventListener('animationend', cleanup, { once: true });
+        setTimeout(cleanup, 1300);
+      };
+      return delayMs > 0 ? setTimeout(spawn, delayMs) : (spawn(), null);
+    };
+
+    let activeId = null;
+    let sonarTimers = [];
+
+    const clearSonarTimers = () => {
+      sonarTimers.forEach((t) => clearTimeout(t));
+      sonarTimers = [];
+    };
+
+    const deactivate = () => {
+      activeId = null;
+      clearSonarTimers();
+      toolkit.classList.remove('has-active');
+      cards.forEach((c) => c.classList.remove('is-active', 'is-linked'));
+      edges.forEach((edge) => {
+        edge.aura.classList.remove('is-active');
+        edge.main.classList.remove('is-active');
+        edge.sub.classList.remove('is-active');
+        edge.particles.forEach((p) => p.el.classList.remove('is-active'));
+      });
+    };
+
+    const activate = (card) => {
+      const id = card.dataset.node;
+      if (activeId === id) return;
+      deactivate();
+      activeId = id;
+
+      const rootRect = toolkit.getBoundingClientRect();
+      const brand = getComputedStyle(card).getPropertyValue('--brand').trim() || '';
+      const linked = adj.get(id) || new Set();
+
+      toolkit.classList.add('has-active');
+      card.classList.add('is-active');
+
+      // Gentle water-ripple from hovered card
+      const origin = getCenter(card, rootRect);
+      const pingR = Math.max(origin.w, origin.h) * 0.42;
+      spawnSonar(origin.x, origin.y, pingR, brand, false, 0);
+      const t2 = spawnSonar(origin.x, origin.y, pingR * 0.86, brand, false, 180);
+      if (t2) sonarTimers.push(t2);
+
+      // Highlight connected cards + soft echo ripples
+      linked.forEach((nid) => {
+        const nCard = cardMap.get(nid);
+        if (!nCard) return;
+        nCard.classList.add('is-linked');
+        const nc = getCenter(nCard, rootRect);
+        const nBrand = getComputedStyle(nCard).getPropertyValue('--brand').trim() || brand;
+        const echoT = spawnSonar(nc.x, nc.y, Math.max(nc.w, nc.h) * 0.34, nBrand, true, 200);
+        if (echoT) sonarTimers.push(echoT);
+      });
+
+      // Reveal multi-strand ocean currents & orient drifting particles outward
+      edges.forEach((edge) => {
+        if (edge.a !== id && edge.b !== id) return;
+        const isOut = edge.a === id;
+        const mainDir = isOut ? edge.paths.mainF : edge.paths.mainR;
+        const subDir = isOut ? edge.paths.subF : edge.paths.subR;
+
+        edge.aura.setAttribute('d', mainDir);
+        edge.main.setAttribute('d', mainDir);
+        edge.sub.setAttribute('d', subDir);
+
+        [edge.aura, edge.main, edge.sub].forEach((el) => {
+          if (brand) el.style.setProperty('--wire-color', brand);
+          el.classList.add('is-active');
+        });
+
+        edge.particles.forEach((p) => {
+          p.anim.setAttribute('path', p.track === 'sub' ? subDir : mainDir);
+          if (brand) p.el.style.setProperty('--wire-color', brand);
+          p.el.classList.add('is-active');
+        });
+      });
+    };
+
+    cards.forEach((card) => {
+      card.addEventListener('pointerenter', () => activate(card));
+      card.addEventListener('pointerleave', deactivate);
+      card.addEventListener('click', () => {
+        if (!finePointer) {
+          if (activeId === card.dataset.node) deactivate();
+          else activate(card);
+        }
+      });
+    });
   })();
 })();
