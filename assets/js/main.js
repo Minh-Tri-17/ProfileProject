@@ -171,7 +171,7 @@
   });
 
   /* -------------------------------------------------------
-     Header: scrolled state + hide on scroll down + 2.5D Request/Response scroll
+     Header: scrolled state + 2.5D Request/Response scroll
      ------------------------------------------------------- */
   const header = $('#header');
   const scrollProgress = $('#scrollProgress');
@@ -186,9 +186,6 @@
     const y = scrollY;
     const dy = y - lastY;
     header.classList.toggle('is-scrolled', y > 12);
-    if (!document.body.classList.contains('menu-open')) {
-      header.classList.toggle('is-hidden', y > lastY && y > 400);
-    }
     lastY = y;
 
     if (scrollProgress) {
@@ -277,7 +274,6 @@
     document.body.classList.toggle('menu-open', open);
     menuBtn.setAttribute('aria-expanded', String(open));
     mobileMenu.setAttribute('aria-hidden', String(!open));
-    if (open) header.classList.remove('is-hidden');
   };
   menuBtn.addEventListener('click', () => toggleMenu(!document.body.classList.contains('menu-open')));
   $$('a', mobileMenu).forEach((a) => a.addEventListener('click', () => toggleMenu(false)));
