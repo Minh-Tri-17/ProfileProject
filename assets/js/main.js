@@ -127,6 +127,7 @@
     root.lang = lang;
     document.title = META[lang].title;
     store.set('lang', lang);
+    document.dispatchEvent(new CustomEvent('langchange', { detail: lang }));
   }
 
   const savedLang = store.get('lang');
@@ -239,7 +240,6 @@
       }
     }
   };
-  const onHeaderScroll = updateScrollEffects;
 
   if (finePointer && !reduceMotion && scrollProgress) {
     let spTx = 0, spTy = 4, spCx = 0, spCy = 4, spRaf = 0;
@@ -379,10 +379,7 @@
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(syncNavPill);
     }
-    const langBtnNav = $('#langToggle');
-    if (langBtnNav) {
-      langBtnNav.addEventListener('click', () => setTimeout(syncNavPill, 210));
-    }
+    document.addEventListener('langchange', syncNavPill);
   }
 
   const navObserver = new IntersectionObserver((entries) => {
@@ -716,9 +713,9 @@
   addEventListener('scroll', () => {
     if (ticking) return;
     ticking = true;
-    requestAnimationFrame(() => { onHeaderScroll(); ticking = false; });
+    requestAnimationFrame(() => { updateScrollEffects(); ticking = false; });
   }, { passive: true });
-  onHeaderScroll();
+  updateScrollEffects();
 
   /* -------------------------------------------------------
      Copy email + toast
@@ -2120,18 +2117,13 @@
     });
 
     // Sync immediately when language changes
-    const langBtn = document.getElementById('langToggle');
-    if (langBtn) {
-      langBtn.addEventListener('click', () => {
-        setTimeout(() => {
-          syncLocale();
-          if (askedIds.size === 0) {
-            chatLog.innerHTML = '';
-            appendBotWelcome();
-          }
-        }, 200);
-      });
-    }
+    document.addEventListener('langchange', () => {
+      syncLocale();
+      if (askedIds.size === 0) {
+        chatLog.innerHTML = '';
+        appendBotWelcome();
+      }
+    });
 
     // Disable continuous mouse tracking on touch devices or reduced-motion
     if (!finePointer || reduceMotion) return;

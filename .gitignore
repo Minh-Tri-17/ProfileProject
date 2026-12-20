@@ -1,5 +1,6 @@
 # Local agent skills / config
 .agents/
+.codegraph/
 
 # OS & editor files
 .DS_Store

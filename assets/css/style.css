@@ -20,7 +20,6 @@
   --shadow-lg: 0 40px 80px -30px rgba(12, 34, 51, .32), 0 12px 24px -12px rgba(12, 34, 51, .16);
 
   --btn-accent: #0284c7;
-  --btn-accent-hi: #38bdf8;
   --btn-accent-rgb: 2, 132, 199;
   --btn-accent-hi-rgb: 56, 189, 248;
   --btn-glass-text: #0369a1;
@@ -56,7 +55,6 @@
   --shadow-lg: 0 40px 80px -30px rgba(0, 0, 0, .8), 0 12px 24px -12px rgba(0, 0, 0, .5);
 
   --btn-accent: #ea580c;
-  --btn-accent-hi: #ff6b2b;
   --btn-accent-rgb: 234, 88, 12;
   --btn-accent-hi-rgb: 255, 107, 43;
   --btn-glass-text: #ffffff;
@@ -107,7 +105,6 @@ em { color: var(--accent); letter-spacing: -0.01em; }
   z-index: 0;
   pointer-events: none;
 }
-.header { z-index: 50; }
 main, .footer { position: relative; z-index: 1; }
 
 /* ---------- Scroll Progress: 2.5D Request / Response Pipeline ---------- */
