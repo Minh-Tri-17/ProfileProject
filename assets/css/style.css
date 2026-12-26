@@ -1606,6 +1606,10 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
   --bunny-spot: var(--robo-shell-mid);
   --bunny-ink: var(--robo-shell-lo);
   --bunny-bubble: rgba(255, 255, 255, 0.75);
+  --bunny-food-hi: #2dd4bf;
+  --bunny-food-mid: var(--live);
+  --bunny-food-lo: #0f766e;
+  --bunny-food-rim: rgba(12, 34, 51, 0.28);
 }
 
 [data-theme="dark"] {
@@ -1636,6 +1640,10 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
   --bunny-spot: var(--robo-visor-hi);
   --bunny-ink: var(--robo-visor-lo);
   --bunny-bubble: rgba(245, 243, 238, 0.28);
+  --bunny-food-hi: #86efac;
+  --bunny-food-mid: var(--live);
+  --bunny-food-lo: #1f8a54;
+  --bunny-food-rim: rgba(15, 15, 14, 0.45);
 }
 
 .robo-widget {
@@ -1675,7 +1683,8 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
   transform: translateY(0) scale(1);
 }
 
-.robo-widget.is-open .robo-speech {
+.robo-widget.is-open .robo-speech,
+.robo-widget.is-chasing .robo-speech {
   opacity: 0;
   transform: translateY(6px) scale(0.92);
   pointer-events: none;
@@ -2008,7 +2017,150 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
   40% { transform: scale(1); opacity: 1; }
 }
 
+.robo-dock {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  pointer-events: none;
+}
+
+/* Draggable Sea-Kelp Food Treat */
+.robo-food {
+  position: relative;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 6px;
+  padding: 0;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.24s var(--ease);
+}
+
+.robo-food:focus-visible {
+  outline: 2px solid var(--live);
+  outline-offset: 3px;
+  border-radius: 50%;
+}
+
+.robo-food:hover:not(.is-dragging):not(.is-eaten) {
+  transform: translateY(-3px) scale(1.08);
+}
+
+.robo-food.is-dragging {
+  cursor: grabbing;
+  z-index: 6;
+  transition: none;
+}
+
+.robo-food.is-eaten {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.15) !important;
+  transition: transform 0.22s var(--ease-io), opacity 0.2s var(--ease);
+}
+
+.robo-food.is-respawning {
+  animation: foodPopIn 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.robo-food__svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 6px 10px rgba(12, 34, 51, 0.16));
+  transition: filter 0.22s var(--ease);
+}
+
+[data-theme="dark"] .robo-food__svg {
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+}
+
+.robo-food.is-dragging .robo-food__svg {
+  filter: drop-shadow(0 14px 18px rgba(12, 34, 51, 0.26));
+}
+
+.robo-food__leaf-wrap {
+  transform-origin: 24px 24px;
+  animation: foodFloat 2.8s ease-in-out infinite;
+}
+
+.robo-food.is-dragging .robo-food__leaf-wrap {
+  animation: none;
+}
+
+.robo-food__shadow {
+  fill: rgba(12, 34, 51, 0.14);
+  transform-origin: 24px 42.5px;
+  animation: roboShadowPulse 2.8s ease-in-out infinite;
+  transition: opacity 0.2s var(--ease);
+}
+
+[data-theme="dark"] .robo-food__shadow {
+  fill: rgba(0, 0, 0, 0.45);
+}
+
+.robo-food.is-dragging .robo-food__shadow {
+  opacity: 0;
+}
+
+.robo-food__bubble {
+  fill: none;
+  stroke: var(--bunny-bubble);
+  stroke-width: 1.15;
+  opacity: 0.85;
+}
+
+.robo-food__kelp-back {
+  fill: url(#kelpGradBack);
+  stroke: var(--bunny-food-rim);
+  stroke-width: 1.15;
+  stroke-linejoin: round;
+}
+
+.robo-food__leaf {
+  fill: url(#kelpGrad);
+  stroke: var(--bunny-food-rim);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+
+.robo-food__bladder {
+  fill: var(--bunny-food-hi);
+  stroke: var(--bunny-food-rim);
+  stroke-width: 1.05;
+}
+
+.robo-food__gloss {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.52);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.robo-food__sparkle {
+  fill: rgba(255, 255, 255, 0.9);
+}
+
+.robo-food__base {
+  fill: var(--bunny-dark-mid);
+  stroke: var(--bunny-dark-rim);
+  stroke-width: 1.1;
+}
+
+.robo-food__base-gloss {
+  fill: none;
+  stroke: var(--bunny-ridge);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
 .robo-btn {
+  position: relative;
   width: 112px;
   height: 98px;
   padding: 0;
@@ -2017,6 +2169,31 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
   perspective: 560px;
   -webkit-tap-highlight-color: transparent;
   transition: transform 0.3s var(--ease);
+}
+
+/* Floating Hearts & Sparkles when fed */
+.bunny-hearts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 4;
+}
+
+.bunny-heart {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  font-size: 14px;
+  line-height: 1;
+  color: #ff7b6b;
+  opacity: 0;
+  animation: bunnyHeartRise 1s var(--ease) forwards;
+}
+
+.bunny-heart--sparkle {
+  color: var(--accent);
+  font-size: 12px;
 }
 
 .robo-btn:focus-visible {
@@ -2046,7 +2223,13 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
   width: 100%;
   height: 100%;
   overflow: visible;
+  transform-origin: 50% 50%;
+  transition: transform 0.24s var(--ease);
   filter: drop-shadow(0 10px 18px rgba(12, 34, 51, 0.18));
+}
+
+.robo-btn.is-facing-right .robo-svg {
+  transform: scaleX(-1);
 }
 
 [data-theme="dark"] .robo-svg {
@@ -2186,8 +2369,68 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0.92;
-  transition: transform 0.3s var(--ease);
+  transition: transform 0.3s var(--ease), opacity 0.16s var(--ease);
   transform-origin: 61px 82px;
+}
+
+.bunny-mouth-open {
+  fill: #ff7b6b;
+  stroke: var(--bunny-ink);
+  stroke-width: 1.8;
+  opacity: 0;
+  transform: scale(0.35);
+  transform-origin: 61px 83.4px;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.16s var(--ease);
+}
+
+.robo-btn.is-eager .robo-mouth,
+.robo-btn.is-eating .robo-mouth {
+  opacity: 0;
+}
+
+.robo-btn.is-eager .bunny-mouth-open {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.robo-btn.is-eating .bunny-mouth-open {
+  opacity: 1;
+  animation: bunnyChew 0.28s ease-in-out 4;
+}
+
+.robo-btn.is-eating {
+  animation: bunnyMunch 0.95s ease-in-out;
+}
+
+.robo-btn.is-eager .robo-blush,
+.robo-btn.is-eating .robo-blush,
+.robo-btn.is-chasing .robo-blush {
+  opacity: 0.82;
+}
+
+.robo-btn.is-eager .bunny-ear--l,
+.robo-btn.is-eating .bunny-ear--l,
+.robo-btn.is-chasing .bunny-ear--l {
+  transform: rotate(-11deg) translateY(-2px);
+}
+
+.robo-btn.is-eager .bunny-ear--r,
+.robo-btn.is-eating .bunny-ear--r,
+.robo-btn.is-chasing .bunny-ear--r {
+  transform: rotate(11deg) translateY(-2px);
+}
+
+.robo-btn.is-eager .bunny-tail,
+.robo-btn.is-eating .bunny-tail {
+  animation: bunnyTailWag 0.42s ease-in-out infinite;
+}
+
+.robo-btn.is-chasing .bunny-tail {
+  animation: bunnyTailWag 0.32s ease-in-out infinite;
+}
+
+.robo-btn.is-chasing .robo-float {
+  animation: bunnySwimHop 0.42s ease-in-out infinite;
 }
 
 .robo-eyes {
@@ -2289,10 +2532,58 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
   100% { transform: translateY(0) scale(1); }
 }
 
+@keyframes foodFloat {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-4px) rotate(3deg); }
+}
+
+@keyframes foodPopIn {
+  0% { transform: scale(0.15) rotate(-18deg); opacity: 0; }
+  65% { transform: scale(1.14) rotate(5deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+@keyframes bunnyChew {
+  0%, 100% { transform: scale(0.95, 1.05); }
+  50% { transform: scale(1.15, 0.55); }
+}
+
+@keyframes bunnyMunch {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  18% { transform: translateY(-6px) scale(1.06, 0.94); }
+  36% { transform: translateY(1px) scale(0.95, 1.05); }
+  54% { transform: translateY(-5px) scale(1.05, 0.95); }
+  72% { transform: translateY(1px) scale(0.97, 1.03); }
+}
+
+@keyframes bunnySwimHop {
+  0%, 100% { transform: translateY(0) scale(1.04, 0.96); }
+  50% { transform: translateY(-9px) scale(0.96, 1.05); }
+}
+
+@keyframes bunnyHeartRise {
+  0% {
+    opacity: 0;
+    transform: translate(var(--hx, 0px), 6px) scale(0.5);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--hx, 0px) * 1.5), -38px) scale(1.15);
+  }
+}
+
 @media (max-width: 640px) {
   .robo-widget {
     right: 12px;
     bottom: 12px;
+  }
+  .robo-food {
+    width: 36px;
+    height: 36px;
+    margin-bottom: 4px;
   }
   .robo-btn {
     width: 86px;

@@ -843,117 +843,167 @@
     </div>
 
     <div class="robo-speech is-visible" id="roboSpeech" role="status" aria-live="polite">Click to ask me! 💬</div>
-    <button class="robo-btn" id="roboBtn" type="button" aria-label="Open assistant chat" aria-expanded="false" aria-controls="roboChat">
-      <div class="robo-float">
-        <div class="robo-head-tilt" id="roboHeadTilt">
-          <svg class="robo-svg" viewBox="0 0 144 124" aria-hidden="true">
-            <defs>
-              <!-- Soft plush mochi body gradient -->
-              <radialGradient id="bunnyBodyGrad" cx="44%" cy="30%" r="74%">
-                <stop offset="0%" stop-color="var(--bunny-body-hi)" />
-                <stop offset="68%" stop-color="var(--bunny-body-mid)" />
-                <stop offset="100%" stop-color="var(--bunny-body-lo)" />
-              </radialGradient>
-              <!-- Deep rhinophore ears & gill tail plume gradient -->
-              <linearGradient id="bunnyDarkGrad" x1="15%" y1="0%" x2="85%" y2="100%">
-                <stop offset="0%" stop-color="var(--bunny-dark-hi)" />
-                <stop offset="58%" stop-color="var(--bunny-dark-mid)" />
-                <stop offset="100%" stop-color="var(--bunny-dark-lo)" />
-              </linearGradient>
-              <!-- Soft glossy highlight on dome -->
-              <linearGradient id="bunnyGlossGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72" />
-                <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
-              </linearGradient>
-            </defs>
+    <div class="robo-dock">
+      <button class="robo-food" id="roboFood" type="button" aria-label="Drag to feed the sea bunny" title="Drag to feed the sea bunny">
+        <svg class="robo-food__svg" viewBox="0 0 48 48" aria-hidden="true">
+          <defs>
+            <linearGradient id="kelpGrad" x1="20%" y1="0%" x2="80%" y2="100%">
+              <stop offset="0%" stop-color="var(--bunny-food-hi)" />
+              <stop offset="55%" stop-color="var(--bunny-food-mid)" />
+              <stop offset="100%" stop-color="var(--bunny-food-lo)" />
+            </linearGradient>
+            <linearGradient id="kelpGradBack" x1="20%" y1="0%" x2="80%" y2="100%">
+              <stop offset="0%" stop-color="var(--bunny-food-mid)" />
+              <stop offset="100%" stop-color="var(--bunny-food-lo)" />
+            </linearGradient>
+          </defs>
+          <!-- Soft underwater shadow -->
+          <ellipse class="robo-food__shadow" cx="24" cy="43" rx="11.5" ry="2.5" />
+          <!-- Cute cartoon underwater ocean kelp cluster -->
+          <g class="robo-food__leaf-wrap">
+            <!-- Tiny rising ocean air bubbles -->
+            <circle class="robo-food__bubble" cx="11.5" cy="10" r="2.1" />
+            <circle class="robo-food__bubble" cx="37" cy="12" r="1.5" />
 
-            <!-- Soft floating underwater shadow -->
-            <ellipse class="robo-shadow" cx="62" cy="116" rx="33" ry="4.6" />
+            <!-- Back-left & back-right wavy seaweed ribbons -->
+            <path class="robo-food__kelp-back" d="M21 37 C14 31, 10.5 23, 13.5 14.5 C15 10.5, 18.5 11.5, 18 15.5 C17.5 22, 19.5 28.5, 23 36.5 Z" />
+            <path class="robo-food__kelp-back" d="M27 37 C33.5 32, 37.5 25, 34.5 17 C33 13, 29.5 14, 29.5 18 C30 24, 28 29.5, 25 36.5 Z" />
 
-            <!-- Ambient tiny water bubbles -->
-            <circle class="bunny-bubble bunny-bubble--1" cx="118" cy="24" r="3.4" />
-            <circle class="bunny-bubble bunny-bubble--2" cx="10" cy="54" r="2.2" />
-            <circle class="bunny-bubble bunny-bubble--3" cx="15" cy="72" r="1.4" />
+            <!-- Center tall S-curved ocean kelp frond -->
+            <path class="robo-food__leaf" d="M21.8 38 C18 30, 29.5 24, 23 13.5 C21.2 10.2, 22.8 6.8, 25.8 7.8 C29.2 9.2, 28.2 15, 26.8 19.5 C24.8 25.5, 30.2 30.5, 26.4 38 Z" />
+            <!-- Soft glossy highlight along the main kelp wave -->
+            <path class="robo-food__gloss" d="M24.2 11.5 C26.2 15, 23.2 21, 24.4 27.5" />
 
-            <!-- Fluffy Flower Gill Tail (Branchial Plume) -->
-            <g class="bunny-tail">
-              <path class="bunny-tail-petal" d="M103 71 C107 60, 118 56, 123 60 C127 64, 121 72, 110 73 Z" />
-              <path class="bunny-tail-petal" d="M105 72 C115 67, 127 68, 130 74 C132 79, 120 82, 107 77 Z" />
-              <path class="bunny-tail-petal" d="M103 75 C112 77, 123 84, 121 90 C118 95, 108 91, 102 81 Z" />
-              <circle class="bunny-tail-knot" cx="106" cy="74.5" r="5" />
-              <circle class="bunny-tail-dot" cx="116" cy="69" r="1.4" />
-              <circle class="bunny-tail-dot" cx="119" cy="76.5" r="1.3" />
-            </g>
+            <!-- Iconic round kelp air-bladders (pneumatocysts) -->
+            <circle class="robo-food__bladder" cx="12.5" cy="22.5" r="2.3" />
+            <circle class="robo-food__bladder" cx="29.6" cy="13.2" r="2.1" />
+            <circle class="robo-food__bladder" cx="35.2" cy="25.5" r="2.2" />
+            <circle class="robo-food__sparkle" cx="11.9" cy="21.9" r="0.7" />
+            <circle class="robo-food__sparkle" cx="29" cy="12.6" r="0.65" />
+            <circle class="robo-food__sparkle" cx="34.6" cy="24.9" r="0.7" />
 
-            <!-- Cute Tilted Rabbit Ears (Rhinophores) with Gill Ridges -->
-            <g class="bunny-ear bunny-ear--l">
-              <path class="bunny-ear-shape" d="M37 47 C32 34, 27 20, 31 13 C35 8, 43 12, 46 21 C49 30, 50 39, 49 46 Z" />
-              <path class="bunny-ear-ridge" d="M34.5 22 Q39 19.5 43.5 22" />
-              <path class="bunny-ear-ridge" d="M36 29.5 Q41 27 46 29.5" />
-              <path class="bunny-ear-ridge" d="M38 37 Q42.5 34.8 47.2 37" />
-            </g>
-            <g class="bunny-ear bunny-ear--r">
-              <path class="bunny-ear-shape" d="M73 46 C74 35, 77 20, 82 11 C86 6, 94 10, 93 19 C92 29, 87 39, 84 47 Z" />
-              <path class="bunny-ear-ridge" d="M80.5 20 Q85.5 18 90 20.5" />
-              <path class="bunny-ear-ridge" d="M78.5 28 Q83.5 26 88 28.5" />
-              <path class="bunny-ear-ridge" d="M76.5 36 Q81.2 34.2 85.5 36.5" />
-            </g>
+            <!-- Smooth ocean pebble base -->
+            <ellipse class="robo-food__base" cx="24" cy="37.8" rx="7.6" ry="3.1" />
+            <path class="robo-food__base-gloss" d="M19.8 36.8 Q23.8 35.6 27.6 36.8" />
+          </g>
+        </svg>
+      </button>
 
-            <!-- Plump Mochi Sea Bunny Body -->
-            <g class="bunny-body-group">
-              <path class="bunny-body" d="M61 40 C88 40, 106 55, 106 77 C106 96, 92 106, 61 106 C30 106, 16 96, 16 77 C16 55, 34 40, 61 40 Z" />
-              <!-- Fluffy dotted fur-like outline (caryophyllidia) -->
-              <path class="bunny-fuzz" d="M61 40 C88 40, 106 55, 106 77 C106 96, 92 106, 61 106 C30 106, 16 96, 16 77 C16 55, 34 40, 61 40 Z" />
-              <!-- Soft top dome specular highlight -->
-              <ellipse class="bunny-gloss" cx="59" cy="50" rx="22" ry="7.2" />
+      <button class="robo-btn" id="roboBtn" type="button" aria-label="Open assistant chat" aria-expanded="false" aria-controls="roboChat">
+        <div class="bunny-hearts" id="bunnyHearts" aria-hidden="true"></div>
+        <div class="robo-float">
+          <div class="robo-head-tilt" id="roboHeadTilt">
+            <svg class="robo-svg" viewBox="0 0 144 124" aria-hidden="true">
+              <defs>
+                <!-- Soft plush mochi body gradient -->
+                <radialGradient id="bunnyBodyGrad" cx="44%" cy="30%" r="74%">
+                  <stop offset="0%" stop-color="var(--bunny-body-hi)" />
+                  <stop offset="68%" stop-color="var(--bunny-body-mid)" />
+                  <stop offset="100%" stop-color="var(--bunny-body-lo)" />
+                </radialGradient>
+                <!-- Deep rhinophore ears & gill tail plume gradient -->
+                <linearGradient id="bunnyDarkGrad" x1="15%" y1="0%" x2="85%" y2="100%">
+                  <stop offset="0%" stop-color="var(--bunny-dark-hi)" />
+                  <stop offset="58%" stop-color="var(--bunny-dark-mid)" />
+                  <stop offset="100%" stop-color="var(--bunny-dark-lo)" />
+                </linearGradient>
+                <!-- Soft glossy highlight on dome -->
+                <linearGradient id="bunnyGlossGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72" />
+                  <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+                </linearGradient>
+              </defs>
 
-              <!-- Iconic Sea Bunny Spots -->
-              <circle class="bunny-spot" cx="44" cy="51" r="1.7" />
-              <circle class="bunny-spot" cx="76" cy="52" r="1.9" />
-              <circle class="bunny-spot" cx="29" cy="64" r="2.6" />
-              <circle class="bunny-spot" cx="24" cy="76" r="1.8" />
-              <circle class="bunny-spot" cx="32" cy="92" r="2.3" />
-              <circle class="bunny-spot" cx="60" cy="99" r="1.7" />
-              <circle class="bunny-spot" cx="90" cy="61" r="2.9" />
-              <circle class="bunny-spot" cx="96" cy="75" r="2.0" />
-              <circle class="bunny-spot" cx="87" cy="90" r="2.5" />
+              <!-- Soft floating underwater shadow -->
+              <ellipse class="robo-shadow" cx="62" cy="116" rx="33" ry="4.6" />
 
-              <!-- Rosy Blush Cheeks -->
-              <ellipse class="robo-blush" cx="37.5" cy="83.5" rx="6.8" ry="3.5" />
-              <ellipse class="robo-blush" cx="84.5" cy="83.5" rx="6.8" ry="3.5" />
+              <!-- Ambient tiny water bubbles -->
+              <circle class="bunny-bubble bunny-bubble--1" cx="118" cy="24" r="3.4" />
+              <circle class="bunny-bubble bunny-bubble--2" cx="10" cy="54" r="2.2" />
+              <circle class="bunny-bubble bunny-bubble--3" cx="15" cy="72" r="1.4" />
 
-              <!-- Expressive Kawaii Eyes + :3 Mouth (tracks cursor) -->
-              <g class="robo-eyes" id="roboEyes">
-                <g class="robo-eyes-blink">
-                  <!-- Default Big Glossy Round Eyes -->
-                  <g class="robo-pupils">
-                    <circle class="robo-pupil" cx="46.5" cy="75" r="6.3" />
-                    <circle class="robo-pupil" cx="75.5" cy="75" r="6.3" />
-                    <!-- Subtle theme-accent lower iris sheen -->
-                    <ellipse class="bunny-eye-tint" cx="46.5" cy="78.3" rx="3.7" ry="1.7" />
-                    <ellipse class="bunny-eye-tint" cx="75.5" cy="78.3" rx="3.7" ry="1.7" />
-                    <!-- Dual anime-style catchlights -->
-                    <circle class="robo-pupil-shine" cx="44.2" cy="72.4" r="2.4" />
-                    <circle class="robo-pupil-shine" cx="73.2" cy="72.4" r="2.4" />
-                    <circle class="robo-pupil-shine-sm" cx="49.1" cy="77.8" r="1.1" />
-                    <circle class="robo-pupil-shine-sm" cx="78.1" cy="77.8" r="1.1" />
-                  </g>
-
-                  <!-- Happy Joyful Arcs (^ ^) on Hover / Click -->
-                  <g class="robo-happy-eyes">
-                    <path d="M40.5 77.5 C42.5 70.5, 50.5 70.5, 52.5 77.5" />
-                    <path d="M69.5 77.5 C71.5 70.5, 79.5 70.5, 81.5 77.5" />
-                  </g>
-                </g>
-
-                <!-- Cute :3 Bunny Mouth -->
-                <path class="robo-mouth" d="M56.2 81.5 Q58.6 84.8 61 81.9 Q63.4 84.8 65.8 81.5" />
+              <!-- Fluffy Flower Gill Tail (Branchial Plume) -->
+              <g class="bunny-tail">
+                <path class="bunny-tail-petal" d="M103 71 C107 60, 118 56, 123 60 C127 64, 121 72, 110 73 Z" />
+                <path class="bunny-tail-petal" d="M105 72 C115 67, 127 68, 130 74 C132 79, 120 82, 107 77 Z" />
+                <path class="bunny-tail-petal" d="M103 75 C112 77, 123 84, 121 90 C118 95, 108 91, 102 81 Z" />
+                <circle class="bunny-tail-knot" cx="106" cy="74.5" r="5" />
+                <circle class="bunny-tail-dot" cx="116" cy="69" r="1.4" />
+                <circle class="bunny-tail-dot" cx="119" cy="76.5" r="1.3" />
               </g>
-            </g>
-          </svg>
+
+              <!-- Cute Tilted Rabbit Ears (Rhinophores) with Gill Ridges -->
+              <g class="bunny-ear bunny-ear--l">
+                <path class="bunny-ear-shape" d="M37 47 C32 34, 27 20, 31 13 C35 8, 43 12, 46 21 C49 30, 50 39, 49 46 Z" />
+                <path class="bunny-ear-ridge" d="M34.5 22 Q39 19.5 43.5 22" />
+                <path class="bunny-ear-ridge" d="M36 29.5 Q41 27 46 29.5" />
+                <path class="bunny-ear-ridge" d="M38 37 Q42.5 34.8 47.2 37" />
+              </g>
+              <g class="bunny-ear bunny-ear--r">
+                <path class="bunny-ear-shape" d="M73 46 C74 35, 77 20, 82 11 C86 6, 94 10, 93 19 C92 29, 87 39, 84 47 Z" />
+                <path class="bunny-ear-ridge" d="M80.5 20 Q85.5 18 90 20.5" />
+                <path class="bunny-ear-ridge" d="M78.5 28 Q83.5 26 88 28.5" />
+                <path class="bunny-ear-ridge" d="M76.5 36 Q81.2 34.2 85.5 36.5" />
+              </g>
+
+              <!-- Plump Mochi Sea Bunny Body -->
+              <g class="bunny-body-group">
+                <path class="bunny-body" d="M61 40 C88 40, 106 55, 106 77 C106 96, 92 106, 61 106 C30 106, 16 96, 16 77 C16 55, 34 40, 61 40 Z" />
+                <!-- Fluffy dotted fur-like outline (caryophyllidia) -->
+                <path class="bunny-fuzz" d="M61 40 C88 40, 106 55, 106 77 C106 96, 92 106, 61 106 C30 106, 16 96, 16 77 C16 55, 34 40, 61 40 Z" />
+                <!-- Soft top dome specular highlight -->
+                <ellipse class="bunny-gloss" cx="59" cy="50" rx="22" ry="7.2" />
+
+                <!-- Iconic Sea Bunny Spots -->
+                <circle class="bunny-spot" cx="44" cy="51" r="1.7" />
+                <circle class="bunny-spot" cx="76" cy="52" r="1.9" />
+                <circle class="bunny-spot" cx="29" cy="64" r="2.6" />
+                <circle class="bunny-spot" cx="24" cy="76" r="1.8" />
+                <circle class="bunny-spot" cx="32" cy="92" r="2.3" />
+                <circle class="bunny-spot" cx="60" cy="99" r="1.7" />
+                <circle class="bunny-spot" cx="90" cy="61" r="2.9" />
+                <circle class="bunny-spot" cx="96" cy="75" r="2.0" />
+                <circle class="bunny-spot" cx="87" cy="90" r="2.5" />
+
+                <!-- Rosy Blush Cheeks -->
+                <ellipse class="robo-blush" cx="37.5" cy="83.5" rx="6.8" ry="3.5" />
+                <ellipse class="robo-blush" cx="84.5" cy="83.5" rx="6.8" ry="3.5" />
+
+                <!-- Expressive Kawaii Eyes + :3 Mouth (tracks cursor) -->
+                <g class="robo-eyes" id="roboEyes">
+                  <g class="robo-eyes-blink">
+                    <!-- Default Big Glossy Round Eyes -->
+                    <g class="robo-pupils">
+                      <circle class="robo-pupil" cx="46.5" cy="75" r="6.3" />
+                      <circle class="robo-pupil" cx="75.5" cy="75" r="6.3" />
+                      <!-- Subtle theme-accent lower iris sheen -->
+                      <ellipse class="bunny-eye-tint" cx="46.5" cy="78.3" rx="3.7" ry="1.7" />
+                      <ellipse class="bunny-eye-tint" cx="75.5" cy="78.3" rx="3.7" ry="1.7" />
+                      <!-- Dual anime-style catchlights -->
+                      <circle class="robo-pupil-shine" cx="44.2" cy="72.4" r="2.4" />
+                      <circle class="robo-pupil-shine" cx="73.2" cy="72.4" r="2.4" />
+                      <circle class="robo-pupil-shine-sm" cx="49.1" cy="77.8" r="1.1" />
+                      <circle class="robo-pupil-shine-sm" cx="78.1" cy="77.8" r="1.1" />
+                    </g>
+
+                    <!-- Happy Joyful Arcs (^ ^) on Hover / Click -->
+                    <g class="robo-happy-eyes">
+                      <path d="M40.5 77.5 C42.5 70.5, 50.5 70.5, 52.5 77.5" />
+                      <path d="M69.5 77.5 C71.5 70.5, 79.5 70.5, 81.5 77.5" />
+                    </g>
+                  </g>
+
+                  <!-- Cute :3 Bunny Mouth -->
+                  <path class="robo-mouth" d="M56.2 81.5 Q58.6 84.8 61 81.9 Q63.4 84.8 65.8 81.5" />
+                  <!-- Eager / Munching Open 'o' Mouth -->
+                  <ellipse class="bunny-mouth-open" cx="61" cy="83.4" rx="3.3" ry="3.7" />
+                </g>
+              </g>
+            </svg>
+          </div>
         </div>
-      </div>
-    </button>
+      </button>
+    </div>
   </div>
 
   <script src="assets/js/main.js" defer></script>

@@ -1744,6 +1744,8 @@
   (() => {
     const widget = document.getElementById('roboWidget');
     const btn = document.getElementById('roboBtn');
+    const food = document.getElementById('roboFood');
+    const heartsWrap = document.getElementById('bunnyHearts');
     const headTilt = document.getElementById('roboHeadTilt');
     const eyes = document.getElementById('roboEyes');
     const speech = document.getElementById('roboSpeech');
@@ -1763,6 +1765,13 @@
     const BOT_DATA = {
       vi: {
         speech: 'Nhấn để hỏi mình về Trí nhé! 💬',
+        foodLabel: 'Kéo lá rong biển cho thỏ biển ăn',
+        fedLines: [
+          'Ngon quá~ Cảm ơn bạn! 💚',
+          'Măm măm! No căng bụng rồi ✨',
+          'Hehe, thích quá đi~ 🐰',
+          'Rong biển tươi quá! Cảm ơn nhé 🫧',
+        ],
         title: 'Trợ lý của Trí',
         sub: 'Chọn câu hỏi có sẵn bên dưới',
         qLabel: '5 câu hỏi gợi ý',
@@ -1845,6 +1854,13 @@
       },
       en: {
         speech: 'Click to ask me about Trí! 💬',
+        foodLabel: 'Drag sea kelp to feed the sea bunny',
+        fedLines: [
+          'Yummy~ Thank you! 💚',
+          'Nom nom! So tasty ✨',
+          'Hehe, happy sea bunny~ 🐰',
+          'Fresh sea kelp! Love it 🫧',
+        ],
         title: "Trí's Assistant",
         sub: 'Choose a preset question below',
         qLabel: '5 suggested questions',
@@ -1931,6 +1947,10 @@
     let isTyping = false;
     let typingTimer = 0;
     let happyTimer = 0;
+    let speechTimer = 0;
+    let eatTimer = 0;
+    let respawnTimer = 0;
+    let fedIndex = 0;
     let activeId = null;
     const askedIds = new Set();
 
@@ -1977,7 +1997,11 @@
 
     const syncLocale = () => {
       const t = BOT_DATA[getLang()];
-      speech.textContent = t.speech;
+      if (!speechTimer) speech.textContent = t.speech;
+      if (food) {
+        food.setAttribute('aria-label', t.foodLabel);
+        food.title = t.foodLabel;
+      }
       if (chatTitle) chatTitle.textContent = t.title;
       if (chatSub) chatSub.textContent = t.sub;
       if (chatQLabel) chatQLabel.textContent = t.qLabel;
@@ -2125,6 +2149,275 @@
       }
     });
 
+    // Drag-to-feed interaction (mouse & touch via Pointer Events)
+    const spawnHearts = () => {
+      if (!heartsWrap || reduceMotion) return;
+      const glyphs = [
+        { char: '♥', cls: '', x: -18, delay: 0 },
+        { char: '✦', cls: ' bunny-heart--sparkle', x: 4, delay: 110 },
+        { char: '♥', cls: '', x: 20, delay: 220 },
+      ];
+      glyphs.forEach(({ char, cls, x, delay }) => {
+        const el = document.createElement('span');
+        el.className = `bunny-heart${cls}`;
+        el.textContent = char;
+        el.style.setProperty('--hx', `${x}px`);
+        el.style.animationDelay = `${delay}ms`;
+        heartsWrap.appendChild(el);
+        setTimeout(() => el.remove(), 1250 + delay);
+      });
+    };
+
+    const feedSeaBunny = () => {
+      if (!food || food.classList.contains('is-eaten')) return;
+      const t = BOT_DATA[getLang()];
+
+      btn.classList.remove('is-eager', 'is-eating');
+      void btn.offsetWidth;
+      btn.classList.add('is-eating', 'is-happy');
+      food.classList.remove('is-dragging', 'is-respawning');
+      food.classList.add('is-eaten');
+      food.style.transform = '';
+
+      spawnHearts();
+
+      // Show a cute temporary feeding reaction in the speech bubble
+      speech.textContent = t.fedLines[fedIndex % t.fedLines.length];
+      fedIndex += 1;
+      clearTimeout(speechTimer);
+      speechTimer = setTimeout(() => {
+        speechTimer = 0;
+        speech.textContent = BOT_DATA[getLang()].speech;
+      }, 2500);
+
+      clearTimeout(happyTimer);
+      happyTimer = setTimeout(() => btn.classList.remove('is-happy'), 1400);
+
+      clearTimeout(eatTimer);
+      eatTimer = setTimeout(() => btn.classList.remove('is-eating'), 980);
+
+      // Respawn a fresh kelp snack after a short beat
+      clearTimeout(respawnTimer);
+      respawnTimer = setTimeout(() => {
+        food.classList.remove('is-eaten');
+        food.classList.add('is-respawning');
+        setTimeout(() => food.classList.remove('is-respawning'), 520);
+      }, 1700);
+    };
+
+    if (food) {
+      let dragging = false;
+      let moved = false;
+      let startX = 0;
+      let startY = 0;
+      let foodX = 0;
+      let foodY = 0;
+      let dragPointerId = null;
+
+      // Sea bunny chase state (offset from resting dock position via CSS `translate`)
+      let chaseX = 0;
+      let chaseY = 0;
+      let homeX = 0;
+      let homeY = 0;
+      let chaseRaf = 0;
+      let returningHome = false;
+      let returnDelayTimer = 0;
+
+      const updateHomeAnchor = () => {
+        const r = btn.getBoundingClientRect();
+        homeX = r.left + r.width * 0.5 - chaseX;
+        homeY = r.top + r.height * 0.5 - chaseY;
+      };
+
+      const applyChasePos = () => {
+        if (Math.abs(chaseX) < 0.25 && Math.abs(chaseY) < 0.25) {
+          chaseX = 0;
+          chaseY = 0;
+          btn.style.translate = '';
+          widget.classList.remove('is-chasing');
+        } else {
+          btn.style.translate = `${chaseX.toFixed(1)}px ${chaseY.toFixed(1)}px`;
+          widget.classList.add('is-chasing');
+        }
+      };
+
+      const tickChase = () => {
+        chaseRaf = 0;
+        if (reduceMotion) return;
+
+        if (dragging && moved) {
+          const curX = homeX + chaseX;
+          const curY = homeY + chaseY;
+          const vx = foodX - curX;
+          const vy = foodY - curY;
+          const dist = Math.hypot(vx, vy);
+
+          // Flip facing direction smoothly so the gill tail always trails behind
+          if (vx > 14) {
+            btn.classList.add('is-facing-right');
+          } else if (vx < -14) {
+            btn.classList.remove('is-facing-right');
+          }
+
+          // Start chasing when food is pulled away; stop gently right next to the snack
+          const isFar = dist > 56;
+          if (isFar) {
+            const step = Math.min((dist - 44) * 0.085, 6.2);
+            const nx = vx / dist;
+            const ny = vy / dist;
+            const margin = 56;
+            const nextCenterX = Math.max(margin, Math.min(innerWidth - margin, curX + nx * step));
+            const nextCenterY = Math.max(margin, Math.min(innerHeight - margin, curY + ny * step));
+            chaseX = nextCenterX - homeX;
+            chaseY = nextCenterY - homeY;
+            applyChasePos();
+          }
+
+          btn.classList.toggle('is-chasing', isFar && dist > 72);
+          btn.classList.toggle('is-eager', dist < 118);
+          chaseRaf = requestAnimationFrame(tickChase);
+          return;
+        }
+
+        if (returningHome) {
+          if (-chaseX > 10) {
+            btn.classList.add('is-facing-right');
+          } else if (-chaseX < -10) {
+            btn.classList.remove('is-facing-right');
+          }
+          chaseX += (0 - chaseX) * 0.095;
+          chaseY += (0 - chaseY) * 0.095;
+          const rem = Math.hypot(chaseX, chaseY);
+          if (rem < 0.8) {
+            chaseX = 0;
+            chaseY = 0;
+            returningHome = false;
+            btn.classList.remove('is-chasing', 'is-facing-right');
+            applyChasePos();
+            return;
+          }
+          btn.classList.toggle('is-chasing', rem > 12);
+          applyChasePos();
+          chaseRaf = requestAnimationFrame(tickChase);
+        }
+      };
+
+      const startChaseLoop = () => {
+        if (!chaseRaf && !reduceMotion) {
+          chaseRaf = requestAnimationFrame(tickChase);
+        }
+      };
+
+      const scheduleReturnHome = (delayMs = 0) => {
+        clearTimeout(returnDelayTimer);
+        if (Math.hypot(chaseX, chaseY) < 0.8) {
+          returningHome = false;
+          btn.classList.remove('is-chasing', 'is-facing-right');
+          applyChasePos();
+          return;
+        }
+        if (delayMs > 0) {
+          btn.classList.remove('is-chasing');
+          returnDelayTimer = setTimeout(() => {
+            returningHome = true;
+            startChaseLoop();
+          }, delayMs);
+        } else {
+          returningHome = true;
+          startChaseLoop();
+        }
+      };
+
+      const isOverBunny = (clientX, clientY, pad = 20) => {
+        const r = btn.getBoundingClientRect();
+        return (
+          clientX >= r.left - pad &&
+          clientX <= r.right + pad &&
+          clientY >= r.top - pad &&
+          clientY <= r.bottom + pad
+        );
+      };
+
+      const isNearBunny = (clientX, clientY) => {
+        const r = btn.getBoundingClientRect();
+        const cx = r.left + r.width * 0.45;
+        const cy = r.top + r.height * 0.56;
+        return Math.hypot(clientX - cx, clientY - cy) < 118;
+      };
+
+      const endDrag = (e, cancelled = false) => {
+        if (!dragging || e.pointerId !== dragPointerId) return;
+        dragging = false;
+        dragPointerId = null;
+        if (food.hasPointerCapture(e.pointerId)) {
+          food.releasePointerCapture(e.pointerId);
+        }
+        food.classList.remove('is-dragging');
+        btn.classList.remove('is-eager', 'is-chasing');
+
+        if (!cancelled && moved && isOverBunny(e.clientX, e.clientY)) {
+          feedSeaBunny();
+          // Let the sea bunny finish munching happily before swimming back home
+          scheduleReturnHome(920);
+        } else {
+          food.style.transform = '';
+          scheduleReturnHome(0);
+        }
+      };
+
+      food.addEventListener('pointerdown', (e) => {
+        if (food.classList.contains('is-eaten')) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.stopPropagation();
+        e.preventDefault();
+        clearTimeout(returnDelayTimer);
+        returningHome = false;
+        updateHomeAnchor();
+        dragging = true;
+        moved = false;
+        dragPointerId = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+        foodX = e.clientX;
+        foodY = e.clientY;
+        food.setPointerCapture(e.pointerId);
+        food.classList.add('is-dragging');
+      });
+
+      food.addEventListener('pointermove', (e) => {
+        if (!dragging || e.pointerId !== dragPointerId) return;
+        foodX = e.clientX;
+        foodY = e.clientY;
+        const dx = foodX - startX;
+        const dy = foodY - startY;
+        if (Math.hypot(dx, dy) > 4) {
+          moved = true;
+          startChaseLoop();
+        }
+        const tilt = Math.max(-18, Math.min(18, dx * 0.18));
+        food.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.14) rotate(${tilt.toFixed(1)}deg)`;
+        if (reduceMotion) {
+          btn.classList.toggle('is-eager', isNearBunny(foodX, foodY));
+        }
+      });
+
+      food.addEventListener('pointerup', (e) => endDrag(e, false));
+      food.addEventListener('pointercancel', (e) => endDrag(e, true));
+
+      // Keep anchor accurate on viewport resize
+      addEventListener('resize', () => {
+        if (!dragging && Math.hypot(chaseX, chaseY) > 0) {
+          scheduleReturnHome(0);
+        }
+      }, { passive: true });
+
+      // Prevent click bubbling to outside-click chat close; allow keyboard Enter/Space to feed
+      food.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (e.detail === 0) feedSeaBunny();
+      });
+    }
+
     // Disable continuous mouse tracking on touch devices or reduced-motion
     if (!finePointer || reduceMotion) return;
 
@@ -2172,9 +2465,10 @@
       curRotX += (targetRotX - curRotX) * LERP;
       curRotY += (targetRotY - curRotY) * LERP;
 
+      const eyeX = btn.classList.contains('is-facing-right') ? -curEyeX : curEyeX;
       eyes.setAttribute(
         'transform',
-        `translate(${curEyeX.toFixed(2)} ${curEyeY.toFixed(2)})`
+        `translate(${eyeX.toFixed(2)} ${curEyeY.toFixed(2)})`
       );
       headTilt.style.transform =
         `perspective(520px) rotateX(${curRotX.toFixed(2)}deg) rotateY(${curRotY.toFixed(2)}deg)`;
