@@ -1739,7 +1739,7 @@
   }
 
   /* -------------------------------------------------------
-     Interactive 2.5D Robot Companion (Preset Q&A Chat Module)
+     Interactive 2.5D Sea Bunny Companion (Preset Q&A Chat Module)
      ------------------------------------------------------- */
   (() => {
     const widget = document.getElementById('roboWidget');
@@ -1766,7 +1766,7 @@
         title: 'Trợ lý của Trí',
         sub: 'Chọn câu hỏi có sẵn bên dưới',
         qLabel: '5 câu hỏi gợi ý',
-        welcome: 'Chào bạn! Mình là trợ lý của Trí 🤖 Bạn hãy chọn một trong 5 câu hỏi bên dưới, mình sẽ tổng hợp bảng tóm tắt ngắn gọn từ hồ sơ của Trí cho bạn nhé.',
+        welcome: 'Chào bạn! Mình là trợ lý thỏ biển của Trí 🐰 Bạn hãy chọn một trong 5 câu hỏi bên dưới, mình sẽ tổng hợp bảng tóm tắt ngắn gọn từ hồ sơ của Trí cho bạn nhé.',
         colItem: 'Hạng mục',
         colDetail: 'Tóm tắt',
         items: [
@@ -1848,7 +1848,7 @@
         title: "Trí's Assistant",
         sub: 'Choose a preset question below',
         qLabel: '5 suggested questions',
-        welcome: "Hi there! I'm Trí's assistant 🤖 Pick one of the 5 questions below and I'll put together a clear summary table based strictly on his profile.",
+        welcome: "Hi there! I'm Trí's sea bunny assistant 🐰 Pick one of the 5 questions below and I'll put together a clear summary table based strictly on his profile.",
         colItem: 'Topic',
         colDetail: 'Summary',
         items: [
@@ -2133,7 +2133,7 @@
     let targetRotX = 0, targetRotY = 0;
     let curRotX = 0, curRotY = 0;
 
-    const MAX_EYE_OFFSET = 5.4; // SVG units clamp inside visor screen
+    const MAX_EYE_OFFSET = 4.6; // SVG units clamp inside sea bunny face
     const MAX_HEAD_TILT = 8;    // Restrained ±8° 2.5D tilt
     const LERP = 0.09;          // Smooth 60fps linear interpolation factor
 

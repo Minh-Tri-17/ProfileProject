@@ -1575,8 +1575,8 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
 }
 
 /* =========================================================
-   INTERACTIVE ROBOT COMPANION (.robo-*)
-   High-contrast palette: Light page -> Dark Robot | Dark page -> Light Robot
+   INTERACTIVE SEA BUNNY COMPANION (.robo-*)
+   Preserves existing light/dark theme palette tokens
    ========================================================= */
 :root {
   --robo-shell-hi: #1d3c52;
@@ -1591,6 +1591,21 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
   --robo-glint: rgba(255, 255, 255, 0.9);
   --robo-eye-hi: #7dd3fc;
   --robo-eye-lo: #0369a1;
+
+  /* Sea Bunny mapped directly onto the existing Light palette */
+  --bunny-body-hi: var(--robo-visor-hi);
+  --bunny-body-mid: var(--robo-belly-bg);
+  --bunny-body-lo: var(--robo-visor-lo);
+  --bunny-body-rim: rgba(12, 34, 51, 0.16);
+  --bunny-fuzz: #ffffff;
+  --bunny-dark-hi: var(--robo-shell-hi);
+  --bunny-dark-mid: var(--robo-shell-mid);
+  --bunny-dark-lo: var(--robo-shell-lo);
+  --bunny-dark-rim: rgba(12, 34, 51, 0.25);
+  --bunny-ridge: var(--robo-gloss);
+  --bunny-spot: var(--robo-shell-mid);
+  --bunny-ink: var(--robo-shell-lo);
+  --bunny-bubble: rgba(255, 255, 255, 0.75);
 }
 
 [data-theme="dark"] {
@@ -1606,6 +1621,21 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
   --robo-glint: rgba(255, 255, 255, 0.22);
   --robo-eye-hi: #ffb494;
   --robo-eye-lo: #b83b14;
+
+  /* Sea Bunny mapped directly onto the existing Dark palette */
+  --bunny-body-hi: var(--robo-shell-hi);
+  --bunny-body-mid: var(--robo-shell-mid);
+  --bunny-body-lo: var(--robo-shell-lo);
+  --bunny-body-rim: var(--robo-rim);
+  --bunny-fuzz: var(--robo-shell-mid);
+  --bunny-dark-hi: var(--accent);
+  --bunny-dark-mid: var(--btn-accent);
+  --bunny-dark-lo: var(--robo-eye-lo);
+  --bunny-dark-rim: rgba(184, 59, 20, 0.45);
+  --bunny-ridge: var(--robo-eye-hi);
+  --bunny-spot: var(--robo-visor-hi);
+  --bunny-ink: var(--robo-visor-lo);
+  --bunny-bubble: rgba(245, 243, 238, 0.28);
 }
 
 .robo-widget {
@@ -1979,8 +2009,8 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
 }
 
 .robo-btn {
-  width: 96px;
-  height: 106px;
+  width: 112px;
+  height: 98px;
   padding: 0;
   pointer-events: auto;
   cursor: pointer;
@@ -1992,7 +2022,7 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
 .robo-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
-  border-radius: 24px;
+  border-radius: 28px;
 }
 
 .robo-btn.is-bouncing {
@@ -2016,17 +2046,17 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter: drop-shadow(0 12px 20px rgba(22, 21, 19, 0.16));
+  filter: drop-shadow(0 10px 18px rgba(12, 34, 51, 0.18));
 }
 
 [data-theme="dark"] .robo-svg {
   filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.65));
 }
 
-/* Hover shadow & jet thruster */
+/* Soft floating shadow */
 .robo-shadow {
-  fill: rgba(22, 21, 19, 0.13);
-  transform-origin: 60px 121px;
+  fill: rgba(12, 34, 51, 0.14);
+  transform-origin: 62px 116px;
   animation: roboShadowPulse 3.4s ease-in-out infinite;
 }
 
@@ -2034,116 +2064,107 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
   fill: rgba(0, 0, 0, 0.48);
 }
 
-.robo-thruster {
-  fill: var(--accent);
-  opacity: 0.35;
-  transform-origin: 60px 109px;
-  animation: roboAntennaPulse 1.8s ease-in-out infinite;
-}
-
-/* Chibi Body & Flipper Arms */
-.robo-head-shell,
-.robo-torso {
-  fill: url(#roboShellGrad);
-  stroke: var(--robo-rim);
-  stroke-width: 1.6;
-}
-
-.robo-shell-gloss {
+/* Ambient tiny water bubbles */
+.bunny-bubble {
   fill: none;
-  stroke: var(--robo-gloss);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  opacity: 0.8;
-}
-
-.robo-belly {
-  fill: var(--robo-belly-bg);
-  stroke: var(--robo-rim);
-  stroke-width: 1;
-}
-
-.robo-ear,
-.robo-arm {
-  fill: url(#roboShellGrad);
-  stroke: var(--robo-rim);
-  stroke-width: 1.5;
-  transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.robo-arm--l {
-  transform-origin: 33px 82px;
-}
-
-.robo-arm--r {
-  transform-origin: 87px 82px;
-}
-
-.robo-ear-led {
-  fill: var(--accent);
+  stroke: var(--bunny-bubble);
+  stroke-width: 1.25;
   opacity: 0.75;
 }
 
-.robo-core {
-  fill: var(--accent);
-  opacity: 0.88;
-  transform-origin: 60px 88px;
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s;
+.bunny-bubble--1 {
+  animation: bunnyBubbleBob 3.8s ease-in-out infinite;
 }
 
-/* Sprout Antenna */
-.robo-antenna {
-  transform-origin: 60px 22px;
-  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+.bunny-bubble--2 {
+  animation: bunnyBubbleBob 4.4s ease-in-out 0.7s infinite;
 }
 
-.robo-antenna-stem {
+.bunny-bubble--3 {
+  animation: bunnyBubbleBob 3.2s ease-in-out 1.3s infinite;
+}
+
+/* Plump Mochi Body & Fuzzy Dotted Outline */
+.bunny-body {
+  fill: url(#bunnyBodyGrad);
+  stroke: var(--bunny-body-rim);
+  stroke-width: 1.2;
+}
+
+.bunny-fuzz {
   fill: none;
-  stroke: var(--text-2);
-  stroke-width: 2.4;
+  stroke: var(--bunny-fuzz);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 2.1 4.5;
+  opacity: 0.92;
+}
+
+.bunny-gloss {
+  fill: url(#bunnyGlossGrad);
+  opacity: 0.9;
+}
+
+.bunny-spot {
+  fill: var(--bunny-spot);
+  opacity: 0.84;
+}
+
+/* Rabbit Ears (Rhinophores) */
+.bunny-ear {
+  transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bunny-ear--l {
+  transform-origin: 43px 45px;
+}
+
+.bunny-ear--r {
+  transform-origin: 78px 45px;
+}
+
+.bunny-ear-shape {
+  fill: url(#bunnyDarkGrad);
+  stroke: var(--bunny-dark-rim);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.bunny-ear-ridge {
+  fill: none;
+  stroke: var(--bunny-ridge);
+  stroke-width: 1.65;
   stroke-linecap: round;
 }
 
-.robo-antenna-tip {
-  fill: var(--accent);
-  transform-origin: 66px 9px;
-  transition: transform 0.3s var(--ease);
+/* Flower Gill Tail (Branchial Plume) */
+.bunny-tail {
+  transform-origin: 103px 74px;
+  animation: bunnyTailIdle 3.2s ease-in-out infinite;
+  transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.robo-antenna-shine {
-  fill: #ffffff;
+.bunny-tail-petal,
+.bunny-tail-knot {
+  fill: url(#bunnyDarkGrad);
+  stroke: var(--bunny-dark-rim);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+
+.bunny-tail-dot {
+  fill: var(--bunny-ridge);
   opacity: 0.85;
 }
 
-.robo-antenna-glow {
-  fill: var(--accent);
-  opacity: 0.24;
-  transform-origin: 66px 9px;
-  animation: roboAntennaPulse 2.2s ease-in-out infinite;
-  transition: opacity 0.3s, transform 0.3s var(--ease);
-}
-
-/* Glossy Face Visor */
-.robo-screen {
-  fill: url(#roboVisorGrad);
-  stroke: var(--robo-visor-stroke);
-  stroke-width: 1.4;
-}
-
-.robo-screen-glint {
-  fill: none;
-  stroke: var(--robo-glint);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-}
-
-.robo-screen-dot {
-  fill: var(--robo-glint);
-}
-
-/* Expressive Eyes, Blush & Smile */
+/* Expressive Kawaii Eyes, Blush & :3 Mouth */
 .robo-pupil {
-  fill: url(#roboEyeGrad);
+  fill: var(--bunny-ink);
+}
+
+.bunny-eye-tint {
+  fill: var(--accent);
+  opacity: 0.34;
 }
 
 .robo-pupil-shine,
@@ -2153,19 +2174,20 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
 
 .robo-blush {
   fill: #ff7b6b;
-  opacity: 0.22;
+  opacity: 0.42;
   transition: opacity 0.3s var(--ease), transform 0.3s var(--ease);
   transform-origin: center;
 }
 
 .robo-mouth {
   fill: none;
-  stroke: var(--accent);
-  stroke-width: 2;
+  stroke: var(--bunny-ink);
+  stroke-width: 2.1;
   stroke-linecap: round;
-  opacity: 0.85;
+  stroke-linejoin: round;
+  opacity: 0.92;
   transition: transform 0.3s var(--ease);
-  transform-origin: 60px 58px;
+  transform-origin: 61px 82px;
 }
 
 .robo-eyes {
@@ -2173,7 +2195,7 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
 }
 
 .robo-eyes-blink {
-  transform-origin: 60px 50px;
+  transform-origin: 61px 75px;
   animation: roboBlink 4.2s infinite;
 }
 
@@ -2185,7 +2207,7 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
 .robo-happy-eyes path {
   fill: none;
   stroke: var(--accent);
-  stroke-width: 3.4;
+  stroke-width: 3.2;
   stroke-linecap: round;
 }
 
@@ -2193,7 +2215,7 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
   transition: opacity 0.2s var(--ease);
 }
 
-/* Hover / Happy States: Joyful eyes (^ ^), flapping arms, glowing heart & antenna */
+/* Hover / Happy States: Joyful eyes (^ ^), perky ears, wagging gill tail, rosy blush */
 .robo-btn:hover .robo-pupils,
 .robo-btn.is-happy .robo-pupils {
   opacity: 0;
@@ -2206,39 +2228,27 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
 
 .robo-btn:hover .robo-blush,
 .robo-btn.is-happy .robo-blush {
-  opacity: 0.65;
+  opacity: 0.76;
 }
 
 .robo-btn:hover .robo-mouth,
 .robo-btn.is-happy .robo-mouth {
-  transform: scale(1.22) translateY(0.5px);
+  transform: scale(1.16) translateY(0.4px);
 }
 
-.robo-btn:hover .robo-arm--l,
-.robo-btn.is-happy .robo-arm--l {
-  transform: rotate(22deg) translateY(-2px);
+.robo-btn:hover .bunny-ear--l,
+.robo-btn.is-happy .bunny-ear--l {
+  transform: rotate(-9deg) translateY(-1.5px);
 }
 
-.robo-btn:hover .robo-arm--r,
-.robo-btn.is-happy .robo-arm--r {
-  transform: rotate(-22deg) translateY(-2px);
+.robo-btn:hover .bunny-ear--r,
+.robo-btn.is-happy .bunny-ear--r {
+  transform: rotate(9deg) translateY(-1.5px);
 }
 
-.robo-btn:hover .robo-antenna,
-.robo-btn.is-happy .robo-antenna {
-  transform: rotate(8deg);
-}
-
-.robo-btn:hover .robo-antenna-glow,
-.robo-btn.is-happy .robo-antenna-glow {
-  opacity: 0.6;
-  transform: scale(1.5);
-}
-
-.robo-btn:hover .robo-core,
-.robo-btn.is-happy .robo-core {
-  transform: scale(1.24);
-  opacity: 1;
+.robo-btn:hover .bunny-tail,
+.robo-btn.is-happy .bunny-tail {
+  animation: bunnyTailWag 0.55s ease-in-out infinite;
 }
 
 @keyframes roboFloat {
@@ -2248,7 +2258,7 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
 
 @keyframes roboShadowPulse {
   0%, 100% { transform: scaleX(1); opacity: 1; }
-  50% { transform: scaleX(0.82); opacity: 0.65; }
+  50% { transform: scaleX(0.84); opacity: 0.65; }
 }
 
 @keyframes roboBlink {
@@ -2256,15 +2266,25 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
   46%, 96% { transform: scaleY(0.08); }
 }
 
-@keyframes roboAntennaPulse {
-  0%, 100% { transform: scale(0.95); opacity: 0.18; }
-  50% { transform: scale(1.25); opacity: 0.36; }
+@keyframes bunnyTailIdle {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(4.5deg); }
+}
+
+@keyframes bunnyTailWag {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(10deg); }
+}
+
+@keyframes bunnyBubbleBob {
+  0%, 100% { transform: translateY(0); opacity: 0.6; }
+  50% { transform: translateY(-4px); opacity: 0.95; }
 }
 
 @keyframes roboBounce {
   0% { transform: translateY(0) scale(1); }
-  30% { transform: translateY(-14px) scale(1.06, 0.95); }
-  55% { transform: translateY(2px) scale(0.96, 1.04); }
+  30% { transform: translateY(-13px) scale(1.07, 0.94); }
+  55% { transform: translateY(2px) scale(0.95, 1.05); }
   75% { transform: translateY(-5px) scale(1.02, 0.99); }
   100% { transform: translateY(0) scale(1); }
 }
@@ -2275,8 +2295,8 @@ html[lang="vi"] .lang-toggle__opt[data-lang="vi"] { color: var(--bg); }
     bottom: 12px;
   }
   .robo-btn {
-    width: 72px;
-    height: 80px;
+    width: 86px;
+    height: 76px;
   }
   .robo-speech {
     font-size: 11px;
